@@ -23,7 +23,8 @@ def test_training_file_is_reproducible_and_loaded():
 
 def test_bank_data_is_part_of_training():
     extra = fm.extra_training_examples()
-    assert len(extra) == len(fm.load_real_training_sample()) + len(fm.load_bank_notifications())
+    assert len(extra) == (len(fm.load_real_training_sample()) + len(fm.load_bank_notifications())
+                          + len(fm.load_kz_schemes()))
 
 
 def test_test_set_is_not_in_training():

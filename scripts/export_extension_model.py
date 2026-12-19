@@ -79,7 +79,7 @@ def _attacks():
 def training_set():
     """Exactly app.py's training_data: `data` + the real SMS sample + bank notifications."""
     df = fe.load_dataset()
-    real = fm.extra_training_examples()  # real SMS + bank notifications
+    real = fm.extra_training_examples()  # real SMS + bank notifications + KZ schemes
     texts = df["text"].tolist() + [t for t, _ in real]
     y = np.array(df["label"].tolist() + [label for _, label in real])
     return texts, y

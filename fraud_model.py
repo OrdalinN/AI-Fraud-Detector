@@ -112,6 +112,8 @@ REAL_TRAIN_PATH = _DATA_DIR / "real_train_sample.csv"
 REAL_HOLDOUT_PATH = _DATA_DIR / "real_holdout.csv"
 BANK_TRAIN_PATH = Path(__file__).resolve().parent / "data" / "bank" / "bank_notifications_train.csv"
 BANK_TEST_PATH = Path(__file__).resolve().parent / "data" / "bank" / "bank_notifications_test.csv"
+SCHEMES_TRAIN_PATH = Path(__file__).resolve().parent / "data" / "schemes" / "kz_schemes_train.csv"
+SCHEMES_TEST_PATH = Path(__file__).resolve().parent / "data" / "schemes" / "kz_schemes_test.csv"
 REAL_TRAIN_N_HAM = 300
 REAL_TRAIN_N_SPAM = 100
 
@@ -216,17 +218,36 @@ def load_bank_notifications(path: Path = BANK_TRAIN_PATH) -> list[list]:
     return [[t, int(label)] for t, label in zip(df["text"], df["label"])]
 
 
+def load_kz_schemes(path: Path = SCHEMES_TRAIN_PATH) -> list[list]:
+    """Scam schemes reported in Kazakhstan news 2025-2026 (hacked-friend
+    requests, vote/photo links, fake fines, Kazpost, ЦОН/1414 codes, ...)
+    and genuine messages in the same formats (eGov/1414/ЭЦП/Kazpost/clinic
+    notices, family and school chat), from scripts/make_kz_schemes.py.
+    Added to training like the bank file, so the jury's 282-message test
+    stays the same. Returns [] if the file is missing."""
+    if not Path(path).exists():
+        return []
+    df = pd.read_csv(path, dtype={"text": str}).dropna(subset=["text", "label"])
+    return [[t, int(label)] for t, label in zip(df["text"], df["label"])]
+
+
 def extra_training_examples() -> list[list]:
     """Everything added to app.py's hand-written `data` for training: the
-    real-SMS sample + the bank-notification file. app.py and both export
-    scripts use this one function, so the site, the extension and Android
-    train on the same messages."""
-    return load_real_training_sample() + load_bank_notifications()
+    real-SMS sample + the bank-notification file + the Kazakhstan-schemes
+    file. app.py and both export scripts use this one function, so the
+    site, the extension and Android train on the same messages."""
+    return load_real_training_sample() + load_bank_notifications() + load_kz_schemes()
 
 
 def load_bank_notifications_test(path: Path = BANK_TEST_PATH) -> pd.DataFrame:
     """Hand-written bank notifications and bank-style scams in wording that
     is NOT in the training templates; used only for evaluation."""
+    return pd.read_csv(path, dtype={"text": str}).dropna(subset=["text", "label"])
+
+
+def load_kz_schemes_test(path: Path = SCHEMES_TEST_PATH) -> pd.DataFrame:
+    """Hand-written RU/KZ scams and genuine look-alikes in wording that is
+    NOT in the scheme templates; used only for evaluation."""
     return pd.read_csv(path, dtype={"text": str}).dropna(subset=["text", "label"])
 
 

@@ -2698,7 +2698,12 @@ real_training_examples = fm.load_real_training_sample()
 # scripts/make_bank_notifications.py): without them real bank SMS such as
 # "Ваш код для входа ...: 4821. Никому не сообщайте его" scored as fraud.
 bank_training_examples = fm.load_bank_notifications()
-training_data = training_data + real_training_examples + bank_training_examples
+# Scam schemes from Kazakhstan news 2025-2026 + genuine eGov/1414/ЭЦП/Kazpost
+# notices and family chat (data/schemes/, scripts/make_kz_schemes.py): without
+# them "Скинь 80 тысяч, пожалуйста, вечером верну" passed and a real 1414
+# permit-expiry SMS scored 99 %.
+schemes_training_examples = fm.load_kz_schemes()
+training_data = training_data + real_training_examples + bank_training_examples + schemes_training_examples
 # Identifies the exact training set; the extension's model file carries the
 # same value (shown in both UIs, checked by tests/test_extension_ensemble.py).
 MODEL_FINGERPRINT = fm.training_fingerprint([t for t, _ in training_data], [label for _, label in training_data])
