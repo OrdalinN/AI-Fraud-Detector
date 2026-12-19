@@ -64,6 +64,7 @@ fm = fraud_model
 from fraud_logic import (
     domain_flags, extract_features, risk_level, risk_percent, highlight_text,
     sanitize_for_csv, is_code_notification, CODE_NOTIFICATION_CAP,
+    has_warning_language,
 )
 from translations import LANG_OPTIONS, OLD_LANG_MAP, DEFAULT_LANG, get_translations
 
@@ -4668,6 +4669,7 @@ if mode != "batch" and analyze:
             "emoji": emoji,
             "explanations": explanations,
             "code_notification": is_code_notification(input_text),
+            "warning_language": has_warning_language(input_text),
             "lang": lang,
         }
         st.session_state.pop("feedback_given", None)
@@ -4742,6 +4744,12 @@ if mode != "batch" and "last_result" in st.session_state:
     # message was capped instead of leaving the visitor to guess.
     if r.get("code_notification"):
         st.info(T["code_notification_note"])
+    # Police / bank / school warnings and scams that open like them both
+    # score high; no rule tells them apart reliably (reports/warnings), so
+    # the score stays and the visitor gets the test that does: a real
+    # warning asks for nothing.
+    elif r.get("warning_language"):
+        st.info(T["warning_language_note"])
 
     already_gave_feedback = st.session_state.get("feedback_given")
     fb_label, fb1, fb2 = st.columns([2, 1, 1])

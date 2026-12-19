@@ -486,6 +486,19 @@ function isCodeNotification(text) {
     && !CODE_REQUEST.test(t) && !CODE_EXCEPTION.test(t);
 }
 
+// Mirrors fraud_logic.has_warning_language(): the message names fraud and
+// advises NOT to do something ("МВД предупреждает: никому не сообщайте код").
+// Genuine police / bank / school warnings and scams that open the same way
+// both match - no rule tells them apart reliably - so this only adds a note
+// with the test that does (a real warning asks for nothing) and never
+// changes the score. See reports/warnings/REPORT_RU.md.
+const WARN_MARKER = /мошенни|алаяқ|аферист|предупрежда|напомина|ескерт|бдительн|сақ\s+болыңыз|осторожн|scam|fraudster|warn/u;
+const WARN_ADVICE = /никогда\s+не|никому\s+не|не\s+(звонит|звоним|звонят|просит|просим|просят|запрашива|требу)|не\s+(сообщайте|передавайте|называйте|диктуйте|переводите|переходите|открывайте|устанавливайте|отправляйте|перечисляйте|оформляйте|давайте|верьте|оплачивайте|вводите|скачивайте|делитесь|сканируйте|отвечайте)|ешқашан|айтпаңыз|бермеңіз|аудармаңыз|ашпаңыз|өтпеңіз|орнатпаңыз|жібермеңіз|бөліспеңіз|сенбеңіз|(never|do not|don'?t)\s+(share|give|tell|send|click|transfer|open|install|ask|pay)/u;
+
+function hasWarningLanguage(text) {
+  const t = normalizeForRules(String(text == null ? "" : text)).toLowerCase().replace(/ё/g, "е");
+  return WARN_MARKER.test(t) && WARN_ADVICE.test(t);
+}
 
 // Reason keys, in display order. popup.js/background.js resolve each to
 // the current UI language's text via I18N.strings(lang).reasonLabels.
@@ -582,6 +595,8 @@ function analyzeText(text, scorer) {
   const reasons = explain(f);
   // Disguised text ("к0д", Latin look-alikes, invisible characters) is a
   // warning sign of its own - shown first; not a model input.
+  const warningLanguage = hasWarningLanguage(text);
+  if (warningLanguage && !codeNotification) reasons.unshift("warningLanguage");
   if (isDisguisedText(text)) reasons.unshift("disguised");
   const domainInfo = f.domains.map((d) => ({ domain: d, flags: domainFlags(d) }));
   return {
@@ -594,7 +609,8 @@ function analyzeText(text, scorer) {
     modelWords,
     scores,
     engine,
-    codeNotification
+    codeNotification,
+    warningLanguage
   };
 }
 
@@ -612,6 +628,6 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     analyzeText, extractFeatures, lrScore, heuristicBaseScore, ruleBoost, riskPercent, pySplit, countDigits, pyRound2,
     brandImpersonation, domainFlags, getDomain, levenshtein, riskStyle,
-    extractUrls, extractBareDomains, LR_FEATURE_ORDER
+    extractUrls, extractBareDomains, LR_FEATURE_ORDER, isCodeNotification, hasWarningLanguage
   };
 }

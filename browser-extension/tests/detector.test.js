@@ -338,3 +338,41 @@ test("a scam imitating a code notification stays fraud", () => {
   assert.equal(r.codeNotification, false);
   assert.equal(r.isFraud, true);
 });
+
+test("an anti-fraud warning gets the warning-language note, the score is untouched", () => {
+  const { hasWarningLanguage } = require("../detector.js");
+  const text = "МВД РК предупреждает: сотрудники банков и полиции никогда не просят назвать SMS-код. Будьте бдительны!";
+  const r = globalThis.FraudDetector.analyzeText(text);
+  assert.equal(r.warningLanguage, true);
+  assert.equal(r.reasons[0], "warningLanguage");
+  assert.equal(hasWarningLanguage("Никому не сообщайте пароль"), false); // no fraud named
+  assert.equal(hasWarningLanguage("Мошенники украли у соседа 200 тысяч"), false); // no advice
+  assert.equal(hasWarningLanguage(""), false);
+});
+
+test("hasWarningLanguage gives the same answers as fraud_logic.has_warning_language", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const { hasWarningLanguage } = require("../detector.js");
+  const csv = fs.readFileSync(path.join(__dirname, "..", "..", "data/schemes/warnings_check.csv"), "utf8");
+  // minimal RFC 4180 reader: quoted fields may hold commas, quotes ("") and newlines
+  const rows = [];
+  let row = [], field = "", quoted = false;
+  for (let i = 0; i < csv.length; i++) {
+    const c = csv[i];
+    if (quoted) {
+      if (c === '"' && csv[i + 1] === '"') { field += '"'; i++; }
+      else if (c === '"') quoted = false;
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n") { row.push(field.replace(/\r$/, "")); rows.push(row); row = []; field = ""; }
+    else field += c;
+  }
+  if (field || row.length) { row.push(field); rows.push(row); }
+  const texts = rows.slice(1).map((r) => r[0]);
+  assert.equal(texts.length, 116);
+  const missing = texts.map((t, i) => (hasWarningLanguage(t) ? -1 : i)).filter((i) => i >= 0);
+  // the same list as ROWS_WITHOUT_NOTE in tests/test_warning_language.py
+  assert.deepEqual(missing, [8, 9, 10, 11, 26, 40, 43, 50, 54, 60, 63, 74, 99]);
+});

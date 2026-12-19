@@ -45,6 +45,7 @@ const TRANSLATIONS = {
     riskLabels: { low: "Low risk", mid: "Suspicious", high: "High risk", critical: "Critical risk" },
     reasonLabels: {
       disguised: "The text is disguised: look-alike letters, digits or invisible characters (a trick to dodge filters)",
+      warningLanguage: "Reads like an anti-fraud warning. Scammers open their messages the same way: if it asks for anything (money, a code, a link, an app, a call) it is a scam; if it asks for nothing, it is an ordinary warning",
       hasLink: "A link was detected",
       urgentCount: "Urgent action words were found",
       secretCount: "Possible request for code / password / CVV",
@@ -117,6 +118,7 @@ const TRANSLATIONS = {
     riskLabels: { low: "Низкий риск", mid: "Подозрительно", high: "Высокий риск", critical: "Очень высокий риск" },
     reasonLabels: {
       disguised: "Текст замаскирован: латинские буквы, цифры или невидимые символы вместо обычных букв",
+      warningLanguage: "Похоже на предупреждение о мошенниках. Мошенники начинают сообщения так же: если оно что-то просит (деньги, код, ссылку, приложение, звонок) — это обман; если ничего не просит — обычное предупреждение",
       hasLink: "Обнаружена ссылка",
       urgentCount: "Есть срочный призыв к действию",
       secretCount: "Возможен запрос кода / пароля / CVV",
@@ -189,6 +191,7 @@ const TRANSLATIONS = {
     riskLabels: { low: "Қауіп төмен", mid: "Күмәнді", high: "Жоғары қауіп", critical: "Өте жоғары қауіп" },
     reasonLabels: {
       disguised: "Мәтін бүркемеленген: латын әріптері, цифрлар немесе көрінбейтін таңбалар",
+      warningLanguage: "Алаяқтар туралы ескертуге ұқсайды. Алаяқтар да хабарламасын осылай бастайды: бірдеңе сұраса (ақша, код, сілтеме, қосымша, қоңырау) — бұл алдау; ештеңе сұрамаса — кәдімгі ескерту",
       hasLink: "Сілтеме анықталды",
       urgentCount: "Шұғыл әрекетке шақыру бар",
       secretCount: "Код / пароль / CVV сұрауы мүмкін",

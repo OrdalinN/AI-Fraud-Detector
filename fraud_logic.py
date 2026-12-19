@@ -640,3 +640,47 @@ def is_code_notification(text):
         and not _CODE_REQUEST.search(normalized)
         and not _CODE_EXCEPTION.search(normalized)
     )
+
+
+# =========================
+# WARNING LANGUAGE
+# =========================
+# Police, bank and school warnings ("МВД предупреждает: никому не сообщайте
+# код и не переводите деньги на «безопасный счёт»") are full of the very
+# words the models learned as scam signals, so most of them score as fraud.
+# So do scams that open the same way ("Осторожно, мошенники! ... чтобы
+# защитить счёт, назовите код"). A rule cannot reliably tell the two apart:
+# a strict "this is a genuine warning" rule let through 10 of 30, then 5 of
+# 10, fresh hand-written look-alike scams it had not been tuned on
+# (reports/warnings/REPORT_RU.md), while the models catch almost all of them.
+#
+# So this check makes no verdict. It only spots warning language - fraud is
+# named AND the reader is advised NOT to do something - and the UI then
+# explains why the score may be high and gives the one test that does tell
+# them apart: a real warning asks for nothing. The score is left as it is.
+#
+# Written to port as-is to JavaScript (browser-extension/detector.js): no \b
+# next to Cyrillic, no look-behind.
+_WARN_MARKER = re.compile(
+    r"мошенни|алаяқ|аферист|предупрежда|напомина|ескерт|бдительн|сақ\s+болыңыз|осторожн"
+    r"|scam|fraudster|warn"
+)
+_WARN_ADVICE = re.compile(
+    r"никогда\s+не|никому\s+не|не\s+(звонит|звоним|звонят|просит|просим|просят|запрашива|требу)"
+    r"|не\s+(сообщайте|передавайте|называйте|диктуйте|переводите|переходите|открывайте"
+    r"|устанавливайте|отправляйте|перечисляйте|оформляйте|давайте|верьте|оплачивайте"
+    r"|вводите|скачивайте|делитесь|сканируйте|отвечайте)"
+    r"|ешқашан|айтпаңыз|бермеңіз|аудармаңыз|ашпаңыз|өтпеңіз|орнатпаңыз|жібермеңіз|бөліспеңіз|сенбеңіз"
+    r"|(never|do not|don'?t)\s+(share|give|tell|send|click|transfer|open|install|ask|pay)"
+)
+
+
+def has_warning_language(text):
+    """True if the message reads like an anti-fraud warning: it names fraud
+    and advises NOT to share a code, send money, open a link... Genuine
+    warnings and scams dressed up as them both match; the caller shows a
+    note, never changes the score."""
+    if not text:
+        return False
+    t = (normalize_text(text) if NORMALIZE_INPUT else str(text)).lower().replace("ё", "е")
+    return bool(_WARN_MARKER.search(t) and _WARN_ADVICE.search(t))
