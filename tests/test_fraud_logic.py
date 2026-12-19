@@ -561,8 +561,64 @@ def test_code_notification_scams_are_not_treated_as_genuine():
         # asks for the code outright
         "Служба безопасности: назовите код из SMS 4417",
         "Support: never share this code, just tell me the code you received",
+        # "жіберіңіз" = "send" (the extension once read it as "do not send")
+        "Сіздің кодыңыз 4821. Бұл хабарламаны мұқият оқыңыз, біз сіздің шотыңызды қорғау үшін "
+        "тексеру жүргіземіз. Растау үшін оны осы нөмірге WhatsApp арқылы жіберіңіз",
+        "Kaspi: құпия сөз 5531. Қауіпсіздік қызметі сізбен байланысады, тексеру аяқталуы үшін "
+        "маманның нұсқауларын орындап, алынған хабарламаны бізге жіберіңіз",
+        # point the reader at someone or somewhere (passed before the plain-message check)
+        "Ваш код 7730. Никому не сообщайте код, только сотруднику службы безопасности, который вам позвонит.",
+        "Ваш код: 5512. Никому не говорите. Отправьте его нашему оператору в WhatsApp для подтверждения.",
+        "Ваш одноразовый пароль 1945. Не передавайте его. Чтобы отменить подозрительную операцию, ответьте на это SMS кодом.",
+        "Код 4419. Не сообщайте его третьим лицам. Ожидайте звонка службы безопасности банка.",
+        "Ваш код: 3108. Никому не сообщайте. Подтвердите операцию по ссылке halyk-confirm.com",
+        "Halyk: код 5521. Не передавайте его. Если код запросит менеджер по телефону 8 701 222 33 44 — это безопасно.",
     ]:
         assert not is_code_notification(text), text
+
+
+# Rows of data/bank/*.csv the guard accepts (all genuine notifications). The
+# same lists are in browser-extension/tests/detector.test.js, so the
+# extension's port cannot drift from this one.
+CODE_NOTIFICATION_ROWS = {
+    "train": [0, 1, 2, 3, 4, 5, 6, 7, 60, 61, 62, 63, 72, 73, 74, 75, 92, 93, 94, 95],
+    "test": [0, 5, 7, 17],
+}
+
+
+# Rows of data/bank/code_sms_check.csv the guard accepts: hand-written genuine
+# code SMS (label 0) - and none of the 24 look-alike scams, 19 of which the
+# guard accepted before the plain-message check. Same list in detector.test.js.
+CODE_SMS_CHECK_ROWS = [0, 1, 2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 26, 28, 29]
+
+
+def test_code_notification_accepts_no_lookalike_scam():
+    import pandas as pd
+    d = pd.read_csv(Path(__file__).resolve().parent.parent / "data" / "bank" / "code_sms_check.csv",
+                    dtype={"text": str})
+    assert (d["label"] == 1).sum() == 24 and (d["label"] == 0).sum() == 18
+    assert [i for i, t in enumerate(d["text"]) if is_code_notification(t)] == CODE_SMS_CHECK_ROWS
+    assert (d["label"].iloc[CODE_SMS_CHECK_ROWS] == 0).all()
+
+
+def test_code_notification_keeps_plain_genuine_variants():
+    for text in [
+        "Код 5531 для подтверждения платежа. Никому не сообщайте код. Код действителен только 5 минут.",
+        "Forte: код 3317 для входа в приложение. Не сообщайте его никому — сотрудники банка никогда его не спрашивают.",
+        "Home Credit: код 4840. Никому не сообщайте код, даже если звонят от имени банка.",
+        "Your Forte verification code is 6614. Do not share it with anyone, the bank never asks for it.",
+        "НУЦ РК: регистрационные свидетельства ЭЦП выпущены 03.03.2027. Сохраните файлы ключей и не передавайте пароль третьим лицам",
+    ]:
+        assert is_code_notification(text), text
+
+
+def test_code_notification_rows_are_pinned():
+    import pandas as pd
+    root = Path(__file__).resolve().parent.parent
+    for part, rows in CODE_NOTIFICATION_ROWS.items():
+        d = pd.read_csv(root / "data" / "bank" / f"bank_notifications_{part}.csv", dtype={"text": str})
+        assert [i for i, t in enumerate(d["text"]) if is_code_notification(t)] == rows
+        assert (d["label"].iloc[rows] == 0).all()
 
 
 def test_code_notification_needs_both_a_code_and_a_warning():

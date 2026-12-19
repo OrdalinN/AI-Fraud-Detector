@@ -619,6 +619,72 @@ _CODE_REQUEST = re.compile(
 )
 _CODE_EXCEPTION = re.compile(r"\bкроме\b|\bexcept\b|\bбасқа\b|за\s+исключением", re.I)
 
+# A real code SMS says nothing else: the code, what it is for (amount, shop,
+# card), "do not share it, even with bank staff", how long it is valid and
+# the bank's name - 60 to 101 characters in data/bank/. A scam of the same
+# shape has to point the reader somewhere: an employee who will call, a chat,
+# a link, a phone number, "only to our specialist", "reply with the code".
+# Hand-written scams like that passed the request / exception check above 11
+# times out of 12 although the models flagged every one
+# (data/bank/code_sms_check.csv), so the message must also be plain:
+#   - at most 200 characters;
+#   - a person or a channel (employee, operator, call, chat, WhatsApp, @...)
+#     only in a clause that denies something ("даже сотрудникам банка",
+#     "сотрудники банка его не спрашивают");
+#   - no request: no Russian imperative that is not negated, no Kazakh or
+#     English one;
+#   - no phone number and no link except to a bank's own site.
+# Written to port as-is to JavaScript (browser-extension/detector.js): no \b
+# next to Cyrillic, no look-behind.
+_CODE_MAX_LENGTH = 200
+_CODE_PERSON = re.compile(
+    r"сотрудник|оператор|специалист|консультант|менеджер|безопасност|следовател|звон|свяж"
+    r"|(^|[^а-яе])(чат|бот)([^а-яе]|$)|whatsapp|telegram|вотсап|ватсап|телеграм|@"
+    r"|қызметкер|маман|қоңырау|хабарлас|байланыс"
+    r"|agent|operator|officer|employee|staff|support|call"
+)
+_CODE_CLAUSE_DENIES = re.compile(
+    r"(^|[^а-яе])(не|ни|даже|никогда|никому)([^а-яе]|$)|тіпті|ешқашан|ешкім|сұрамай"
+    r"|(^|[^a-z])(not|never|even|no one|nobody)([^a-z]|$)|n't"
+)
+_CODE_CLAUSE_SPLIT = re.compile(r"[.!?;:,\n—–]+|\s-\s")
+_CODE_RU_IMPERATIVE = re.compile(r"(^|[^а-яе])([а-яе]{3,}(ите|йте|ьте))(?=[^а-яе]|$)")
+_CODE_OK_IMPERATIVES = {"проигнорируйте", "игнорируйте", "сохраните", "сайте"}
+_CODE_NEGATED_BEFORE = re.compile(r"не\s+$")
+_CODE_OTHER_REQUEST = re.compile(
+    r"(^|[^а-яе])(скажи|назови|продиктуй|отправь|перешли|скинь|ответь)([^а-яе]|$)"
+    r"|айтыңыз|жіберіңіз|беріңіз|айтасыз|жібересіз|бересіз|жазыңыз|хабарласыңыз|енгізіңіз"
+)
+_CODE_EN_REQUEST = re.compile(
+    r"(^|[^a-z])(reply|send it|tell it|give it|read it|forward it|share it|call us|call back)(?=[^a-z]|$)"
+)
+_CODE_EN_NEGATED_BEFORE = re.compile(r"(not|n't|never)\s+$")
+_CODE_PHONE = re.compile(r"\+\d[\d\s\-()]{9,}|(^|[^\d])8[\s\-()]*\d{3}[\s\-()]*\d{3}[\s\-()]*\d{2}[\s\-()]*\d{2}")
+_CODE_DOMAIN = re.compile(r"(^|[^a-z0-9@.\-])((?:[a-z0-9\-]+\.)+[a-z]{2,})(?![a-z0-9\-])")
+OFFICIAL_SMS_DOMAINS = KNOWN_BRANDS + [
+    "homebank.kz", "bcc.kz", "jusan.kz", "berekebank.kz", "freedombank.kz", "bankrbk.kz",
+    "altynbank.kz", "homecredit.kz", "1414.kz", "gov.kz",
+]
+
+
+def _code_message_is_plain(text):
+    t = text.lower().replace("ё", "е")
+    if len(t) > _CODE_MAX_LENGTH:
+        return False
+    for clause in _CODE_CLAUSE_SPLIT.split(t):
+        if _CODE_PERSON.search(clause) and not _CODE_CLAUSE_DENIES.search(clause):
+            return False
+    for m in _CODE_RU_IMPERATIVE.finditer(t):
+        if m.group(2) not in _CODE_OK_IMPERATIVES and not _CODE_NEGATED_BEFORE.search(t[:m.start(2)]):
+            return False
+    for m in _CODE_EN_REQUEST.finditer(t):
+        if not _CODE_EN_NEGATED_BEFORE.search(t[:m.start(2)]):
+            return False
+    if _CODE_OTHER_REQUEST.search(t) or _CODE_PHONE.search(t):
+        return False
+    return all(any(d == b or d.endswith("." + b) for b in OFFICIAL_SMS_DOMAINS)
+               for d in (m.group(2) for m in _CODE_DOMAIN.finditer(t)))
+
 # Shown risk for a message recognised as a genuine notification. The models
 # read "code / password" as a scam signal (usually correctly), so this caps the
 # probability below the verdict line instead of hiding it: the score, the
@@ -629,7 +695,9 @@ CODE_NOTIFICATION_CAP = 0.35
 def is_code_notification(text):
     """True for a bank-style one-time-code notification: it carries a code and
     warns the user not to share it, without asking for the code or naming who
-    may receive it (either of which is the scam's version of this message)."""
+    may receive it (either of which is the scam's version of this message),
+    and says nothing else - no person or channel to deal with, no request, no
+    phone number, no outside link, at most 200 characters."""
     if not text:
         return False
     normalized = normalize_text(text) if NORMALIZE_INPUT else text
@@ -639,6 +707,7 @@ def is_code_notification(text):
         and _CODE_DO_NOT_SHARE.search(normalized)
         and not _CODE_REQUEST.search(normalized)
         and not _CODE_EXCEPTION.search(normalized)
+        and _code_message_is_plain(normalized)
     )
 
 

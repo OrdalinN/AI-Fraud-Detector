@@ -350,12 +350,12 @@ test("an anti-fraud warning gets the warning-language note, the score is untouch
   assert.equal(hasWarningLanguage(""), false);
 });
 
-test("hasWarningLanguage gives the same answers as fraud_logic.has_warning_language", () => {
+// Texts of a repository CSV (first column), for the parity tests below.
+// Minimal RFC 4180 reader: quoted fields may hold commas, quotes ("") and newlines.
+function readCsvTexts(relPath) {
   const fs = require("node:fs");
   const path = require("node:path");
-  const { hasWarningLanguage } = require("../detector.js");
-  const csv = fs.readFileSync(path.join(__dirname, "..", "..", "data/schemes/warnings_check.csv"), "utf8");
-  // minimal RFC 4180 reader: quoted fields may hold commas, quotes ("") and newlines
+  const csv = fs.readFileSync(path.join(__dirname, "..", "..", relPath), "utf8");
   const rows = [];
   let row = [], field = "", quoted = false;
   for (let i = 0; i < csv.length; i++) {
@@ -370,9 +370,57 @@ test("hasWarningLanguage gives the same answers as fraud_logic.has_warning_langu
     else field += c;
   }
   if (field || row.length) { row.push(field); rows.push(row); }
-  const texts = rows.slice(1).map((r) => r[0]);
+  return rows.slice(1).map((r) => r[0]);
+}
+
+const matchingRows = (texts, fn) => texts.map((t, i) => (fn(t) ? i : -1)).filter((i) => i >= 0);
+
+test("hasWarningLanguage gives the same answers as fraud_logic.has_warning_language", () => {
+  const { hasWarningLanguage } = require("../detector.js");
+  const texts = readCsvTexts("data/schemes/warnings_check.csv");
   assert.equal(texts.length, 116);
-  const missing = texts.map((t, i) => (hasWarningLanguage(t) ? -1 : i)).filter((i) => i >= 0);
+  const missing = matchingRows(texts, (t) => !hasWarningLanguage(t));
   // the same list as ROWS_WITHOUT_NOTE in tests/test_warning_language.py
   assert.deepEqual(missing, [8, 9, 10, 11, 26, 40, 43, 50, 54, 60, 63, 74, 99]);
+});
+
+test("isCodeNotification matches the same bank messages as fraud_logic.is_code_notification", () => {
+  const { isCodeNotification } = require("../detector.js");
+  // the same lists as CODE_NOTIFICATION_ROWS in tests/test_fraud_logic.py
+  assert.deepEqual(matchingRows(readCsvTexts("data/bank/bank_notifications_train.csv"), isCodeNotification),
+    [0, 1, 2, 3, 4, 5, 6, 7, 60, 61, 62, 63, 72, 73, 74, 75, 92, 93, 94, 95]);
+  assert.deepEqual(matchingRows(readCsvTexts("data/bank/bank_notifications_test.csv"), isCodeNotification),
+    [0, 5, 7, 17]);
+});
+
+test("a Kazakh 'send us the code' scam is not taken for a code notification", () => {
+  const { isCodeNotification } = require("../detector.js");
+  // "жіберіңіз" = "send"; it once stood in the do-not-share list ("жібермеңіз"
+  // = "do not send"), which capped scams like these at 35 % in the extension
+  for (const text of [
+    "Сіздің кодыңыз 4821. Бұл хабарламаны мұқият оқыңыз, біз сіздің шотыңызды қорғау үшін тексеру жүргіземіз. Растау үшін оны осы нөмірге WhatsApp арқылы жіберіңіз",
+    "Kaspi: құпия сөз 5531. Қауіпсіздік қызметі сізбен байланысады, тексеру аяқталуы үшін маманның нұсқауларын орындап, алынған хабарламаны бізге жіберіңіз",
+  ]) assert.equal(isCodeNotification(text), false, text);
+  assert.equal(isCodeNotification("Halyk: кодыңыз 4821. Кодты ешкімге жібермеңіз."), true);
+});
+
+test("isCodeNotification accepts the same hand-written code SMS as Python and no look-alike scam", () => {
+  const { isCodeNotification } = require("../detector.js");
+  const texts = readCsvTexts("data/bank/code_sms_check.csv");
+  assert.equal(texts.length, 42);
+  // the same list as CODE_SMS_CHECK_ROWS in tests/test_fraud_logic.py
+  assert.deepEqual(matchingRows(texts, isCodeNotification),
+    [0, 1, 2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 26, 28, 29]);
+});
+
+test("a code SMS that points at a person, a chat, a link or a phone is not a notification", () => {
+  const { isCodeNotification } = require("../detector.js");
+  for (const text of [
+    "Ваш код 7730. Никому не сообщайте код, только сотруднику службы безопасности, который вам позвонит.",
+    "Ваш код: 5512. Никому не говорите. Отправьте его нашему оператору в WhatsApp для подтверждения.",
+    "Ваш одноразовый пароль 1945. Не передавайте его. Чтобы отменить подозрительную операцию, ответьте на это SMS кодом.",
+    "Ваш код: 3108. Никому не сообщайте. Подтвердите операцию по ссылке halyk-confirm.com",
+    "Halyk: код 5521. Не передавайте его. Если код запросит менеджер по телефону 8 701 222 33 44 — это безопасно.",
+  ]) assert.equal(isCodeNotification(text), false, text);
+  assert.equal(isCodeNotification("Home Credit: код 4840. Никому не сообщайте код, даже если звонят от имени банка."), true);
 });
