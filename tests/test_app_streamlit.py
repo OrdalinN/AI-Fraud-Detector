@@ -355,3 +355,34 @@ def test_genuine_bank_code_notification_is_not_reported_as_fraud(isolated_cwd):
     assert result["code_notification"] is True
     assert result["pred"] == 0, "a real notification must not be called fraud"
     assert result["prob"] <= 0.35
+
+
+def test_anti_fraud_warning_gets_the_warning_language_note(isolated_cwd):
+    # Police / bank / school warnings use the scam vocabulary, so the models
+    # flag most of them; so are scams that open like them, and no rule tells
+    # the two apart reliably (reports/warnings/REPORT_RU.md). The app keeps
+    # the score and shows a note with the one test that does: a real warning
+    # asks for nothing.
+    from translations import get_translations
+
+    at = AppTest.from_file(APP_PATH, default_timeout=90)
+    at.run()
+    _submit_message(
+        at,
+        "МВД РК предупреждает: сотрудники банков и полиции никогда не просят назвать SMS-код "
+        "или перевести деньги на «безопасный счёт». Будьте бдительны!",
+    )
+    assert not at.exception, at.exception
+    result = at.session_state["last_result"]
+    assert result["warning_language"] is True
+    assert result["code_notification"] is False
+    notes = [el.value for el in at.info]
+    assert any(n in notes for n in (get_translations(l)["warning_language_note"] for l in ("🇷🇺 RU", "🇰🇿 KZ", "🇬🇧 EN")))
+
+
+def test_ordinary_scam_gets_no_warning_language_note(isolated_cwd):
+    at = AppTest.from_file(APP_PATH, default_timeout=90)
+    at.run()
+    _submit_message(at, "Срочно! Ваша карта заблокирована, отправьте код на http://kaspi-verify.xyz")
+    assert not at.exception, at.exception
+    assert at.session_state["last_result"]["warning_language"] is False
