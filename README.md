@@ -176,7 +176,9 @@ streamlit run app.py
 
 Then open the URL Streamlit prints (usually `http://localhost:8501`).
 
-`requirements.txt` pins `scikit-learn`, `numpy` and `pandas` to exact versions: the exported extension and Android models are reproductions of the site's own model, so a version bump in any of them can shift the numbers. Bump them together with `python scripts/export_extension_model.py` — `tests/test_extension_ensemble.py` fails if the committed model no longer matches what those versions train.
+The site starts in a couple of seconds: it loads its ready-trained model from `models/site_model.pkl.gz` instead of training it at every start. Training at start took ~30 s of four CPUs (1.5 CPU-minutes), and on 20.12.2026 Streamlit Cloud throttled the app for it. The file is written by `python scripts/export_extension_model.py`, in the same training run as the extension's model, and the site uses it only if it was built from today's training set, rule features and library versions **and** still gives the scores saved with it for 450 check texts under today's code. Otherwise the site trains the model itself, as before: slower, with the same numbers. The file is read only with the scikit-learn/numpy classes the model needs; anything else in it is refused before it runs (`tests/test_site_model.py`).
+
+`requirements.txt` pins `scikit-learn`, `numpy` and `pandas` to exact versions: the site's ready-trained model and the exported extension and Android models are reproductions of the site's own model, so a version bump in any of them can shift the numbers. Bump them together with `python scripts/export_extension_model.py` — `tests/test_extension_ensemble.py` and `tests/test_site_model.py` fail if the committed models no longer match what those versions train.
 
 ## Configuration
 

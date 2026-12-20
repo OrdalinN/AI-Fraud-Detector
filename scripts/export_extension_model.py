@@ -1,13 +1,18 @@
 """
-Exports the web app's FULL model (5 base models + stacker, fraud_model.py)
-for the browser extension, so the site and the extension give the same
-probability for the same text.
+Exports the web app's FULL model (6 base models + stacker, fraud_model.py)
+for the site itself and for the browser extension, so the site and the
+extension give the same probability for the same text.
 
     python scripts/export_extension_model.py
 
-Trains exactly what app.py trains (app.py's `data` + the real SMS sample,
-same order, same hyperparameters, same random_state), then writes:
+Trains exactly what app.py would train (app.py's training_data: `data` +
+the training-only files, same order, same hyperparameters, same
+random_state), then writes:
 
+  models/site_model.pkl.gz                     the site's model and sidebar
+                                               numbers; app.py loads it at
+                                               start instead of training
+                                               (<0.5 s instead of ~30 s)
   browser-extension/ensemble_model.json        every number score() uses
   static/check/lib/ (scripts/build_web_checker.py) the same model for the
                                                offline phone page
@@ -17,7 +22,9 @@ same order, same hyperparameters, same random_state), then writes:
                                                reproduce them (< 1e-6)
 
 Re-run whenever app.py's dataset, fraud_logic.extract_features() or
-fraud_model.py changes; tests/test_extension_ensemble.py fails until then.
+fraud_model.py changes, or after upgrading scikit-learn/numpy;
+tests/test_extension_ensemble.py and tests/test_site_model.py fail until
+then (the site still works meanwhile: it trains the model itself).
 """
 from __future__ import annotations
 
@@ -88,8 +95,13 @@ def training_set():
 
 def main():
     texts, y = training_set()
-    model = fm.FraudEnsemble().fit(texts, y)
     fp = fm.training_fingerprint(texts, y)
+    # One training run for everything: what app.py's train_models() would
+    # train (the jury-test numbers + the model trained on all messages).
+    # The site loads it from models/site_model.pkl.gz, the extension and
+    # the phone page get the same model as JSON.
+    model, metrics, eval_report = fm.train_site_model(
+        texts, y, n_written=len(fe.load_dataset()), n_real_examples=len(fm.load_real_training_sample()))
     exported = fm.export_ensemble(model, fp)
     MODEL_PATH.write_text(json.dumps(exported, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
@@ -118,6 +130,13 @@ def main():
     GOLDEN_PATH.write_text(json.dumps(golden, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"{MODEL_PATH.relative_to(ROOT)}: {MODEL_PATH.stat().st_size:,} bytes, fingerprint {fp}")
     print(f"{GOLDEN_PATH.relative_to(ROOT)}: {len(golden_texts)} texts")
+
+    # the site re-checks the probe's scores at every start (the disguised
+    # and tricky texts exercise the text clean-up and the rule features)
+    probe = TRICKY + disguised + texts[::20] + hold[::20]
+    site_path = fm.save_site_model(model, metrics, eval_report, fp, probe)
+    print(f"{site_path.relative_to(ROOT)}: {site_path.stat().st_size:,} bytes, {len(probe)} probe texts, "
+          f"jury test {metrics[fm.MODEL_DISPLAY_NAMES['final']]}%")
 
     # the phone page (static/check/) runs the same model: refresh its copy
     spec = importlib.util.spec_from_file_location("build_web_checker", ROOT / "scripts" / "build_web_checker.py")
