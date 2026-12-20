@@ -13,11 +13,6 @@ import streamlit as st
 from datetime import datetime
 from pathlib import Path
 import base64
-from sklearn.model_selection import GroupShuffleSplit
-from sklearn.metrics import (
-    accuracy_score, confusion_matrix, f1_score, precision_score,
-    recall_score, roc_auc_score,
-)
 import importlib
 import re
 import sys
@@ -2689,7 +2684,6 @@ def render_risk_meter(prob, threshold, title, score_label="", threshold_label=""
 #     now comes from one grouped held-out test, the same for every model.
 #   - A small sample of REAL messages (data/external/real_train_sample.csv)
 #     is added to training; the stacker's output is a calibrated probability.
-EVAL_TEST_SIZE = fm.EVAL_TEST_SIZE
 
 # Real messages (UCI SMS Spam Collection sample) appended after the
 # hand-written core and vetted feedback. Kept separate from `data` so the
@@ -2717,65 +2711,31 @@ MODEL_FINGERPRINT = fm.training_fingerprint([t for t, _ in training_data], [labe
 
 
 @st.cache_resource(show_spinner=False)
-def train_models(feature_schema, n_examples):
-    """`feature_schema` and `n_examples` aren't used in the body - they exist
-    so the cache key changes whenever extract_features()'s output shape or
-    the training set changes (st.cache_resource only invalidates on this
-    function's own source changing, not on a helper it calls)."""
+def train_models(feature_schema, fingerprint):
+    """The production model plus the numbers the sidebar shows (see
+    fm.train_site_model: the jury test, then the model trained on
+    everything).
+
+    Normally loaded in under half a second from models/site_model.pkl.gz,
+    which scripts/export_extension_model.py builds in the same run as the
+    extension's model. Training here at every start took ~30 s of four CPUs,
+    and on 20.12.2026 Streamlit Cloud throttled the app for it. If the file
+    is missing or was built for other training data, features, code or
+    library versions (fm.load_site_model), the model is trained here as
+    before - slower, the same numbers.
+
+    The arguments are the cache key: a new training set or feature list
+    gives a new model without restarting the server."""
+    prebuilt = fm.load_site_model(fingerprint, feature_schema)
+    if prebuilt is not None:
+        return prebuilt
     texts = [text for text, _ in training_data]
     y = np.array([label for _, label in training_data])
-    feats = fm.featurise(texts)
-    groups = fm.template_groups(texts)
-
-    # 1) Honest held-out evaluation on a throwaway copy: the JURY TEST - the
-    #    same 282 hand-written messages as scripts/run_jury_evaluation.py
-    #    (group-aware 80/20 split of `data` alone, so no variant of a test
-    #    template is ever trained on). The split used to be drawn from ALL
-    #    training messages, so adding data (real SMS, bank notifications)
-    #    re-drew the test and the shown accuracy jumped (98.9% -> 95.4% on
-    #    01.11.2026) with the models barely changing. Now the test stays
-    #    fixed; everything else (real SMS, bank notifications) is training
-    #    only, as in scripts/eval_bank_notifications.py (its "jury B" row is
-    #    this number). The stacker's folds group the training messages by
-    #    template, the same way the production model below is fitted, so
-    #    the variants of one bank-notification template stay in one fold.
-    n_written = len(data)
-    w_y, w_feats = y[:n_written], feats.iloc[:n_written]
-    splitter = GroupShuffleSplit(n_splits=1, test_size=EVAL_TEST_SIZE, random_state=fm.MODEL_RANDOM_STATE)
-    tr, te = next(splitter.split(w_feats, w_y, fm.template_groups(texts[:n_written])))
-    tr_all = np.concatenate([tr, np.arange(n_written, len(texts))])
-    tr_texts = [texts[i] for i in tr_all]
-    eval_model = fm.FraudEnsemble().fit(tr_texts, y[tr_all], feats.iloc[tr_all].reset_index(drop=True),
-                                        fm.template_groups(tr_texts))
-    s = eval_model.score([texts[i] for i in te], w_feats.iloc[te])
-    y_te = w_y[te]
-    preds = (s["final"] >= 0.5).astype(int)
-    metrics = {fm.MODEL_DISPLAY_NAMES[k]: round(accuracy_score(y_te, (s[k] >= 0.5).astype(int)) * 100, 1)
-               for k in fm.BASE_MODELS + ["final"]}
-    eval_report = {
-        "n_train": int(len(tr_all)),
-        "n_test": int(len(te)),
-        "n_template_groups": int(len(set(groups.tolist()))),
-        "n_examples": int(len(texts)),
-        "n_real_examples": int(len(real_training_examples)),
-        "ensemble": {
-            "accuracy": round(accuracy_score(y_te, preds) * 100, 1),
-            "precision": round(precision_score(y_te, preds, zero_division=0) * 100, 1),
-            "recall": round(recall_score(y_te, preds, zero_division=0) * 100, 1),
-            "f1": round(f1_score(y_te, preds, zero_division=0) * 100, 1),
-            "roc_auc": round(roc_auc_score(y_te, s["final"]) * 100, 1),
-        },
-        "confusion_matrix": confusion_matrix(y_te, preds).tolist(),
-    }
-
-    # 2) Production model trained on everything.
-    model = fm.FraudEnsemble().fit(texts, y, feats, groups)
-    eval_report["stacker_weights"] = {k: round(v, 3) for k, v in model.weights.items()}
-    return model, metrics, eval_report
+    return fm.train_site_model(texts, y, n_written=len(data), n_real_examples=len(real_training_examples))
 
 
 FEATURE_SCHEMA = tuple(sorted(extract_features("")[0].keys()))
-fraud_model, model_metrics, eval_report = train_models(FEATURE_SCHEMA, len(training_data))
+fraud_model, model_metrics, eval_report = train_models(FEATURE_SCHEMA, MODEL_FINGERPRINT)
 lr_model = fraud_model.base.models["lr"]
 rf_model = fraud_model.base.models["rf"]
 gb_model = fraud_model.base.models["gb"]
