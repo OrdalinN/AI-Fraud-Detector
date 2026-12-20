@@ -232,7 +232,7 @@
     const fill = $("meterFill");
     fill.className = "meter-fill " + result.cssClass;
     fill.style.width = Math.max(2, Math.min(100, result.prob * 100)) + "%";
-    setText("advice", result.isFraud ? s.adviceBad : s.adviceGood);
+    setText("advice", s[result.adviceKey] || (result.isFraud ? s.adviceBad : s.adviceMid));
 
     const words = result.modelWords || [];
     $("words").classList.toggle("hidden", !(result.isFraud && words.length));

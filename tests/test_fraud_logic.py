@@ -17,6 +17,7 @@ from fraud_logic import (
     is_code_notification,
     rule_boost,
     risk_level,
+    advice_key,
     highlight_text,
     brand_impersonation,
     domain_flags,
@@ -255,6 +256,36 @@ def test_risk_level_mid_high_boundary_always_matches_threshold():
         just_below = threshold - 0.01
         assert risk_level(just_below, threshold)[0] in ("low", "mid")
         assert risk_level(threshold, threshold)[0] in ("high", "critical")
+
+
+def test_advice_key_follows_the_coloured_level():
+    # The advice under the verdict used to depend only on prob >= threshold,
+    # so a yellow "Suspicious" badge (0.3-0.5) sat above "the message looks
+    # safe". Now each level has its own advice.
+    assert advice_key(0.0) == "good_advice"
+    assert advice_key(0.29) == "good_advice"
+    assert advice_key(0.3) == "mid_advice"
+    assert advice_key(0.49) == "mid_advice"
+    assert advice_key(0.5) == "bad_advice"
+    assert advice_key(0.8) == "bad_advice"
+    assert advice_key(1.0) == "bad_advice"
+    for threshold in (0.2, 0.5, 0.7, 0.9):
+        assert advice_key(threshold - 0.01, threshold) in ("good_advice", "mid_advice")
+        assert advice_key(threshold, threshold) == "bad_advice"
+
+
+def test_no_verdict_text_calls_a_message_safe():
+    # A low score means "no clear signs found", never "safe": an older person
+    # may act on "safe". Same rule as the concierge bot's rule 1.
+    import re
+    from translations import LANG_OPTIONS, get_translations
+    safe_words = re.compile(r"безопасн|қауіпсіз|\bsafe\b", re.IGNORECASE)
+    for lang in LANG_OPTIONS:
+        T = get_translations(lang)
+        for key in ("good_advice", "mid_advice", "bad_advice", "low", "mid", "high", "critical",
+                    "safe_count", "demo_safe_message"):
+            assert T[key].strip(), (lang, key)
+            assert not safe_words.search(T[key]), (lang, key, T[key])
 
 
 # =========================

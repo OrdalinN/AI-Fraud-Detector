@@ -62,7 +62,7 @@ def _reload_changed_local_modules():
 _reload_changed_local_modules()
 fm = fraud_model
 from fraud_logic import (
-    domain_flags, extract_features, risk_level, risk_percent, highlight_text,
+    domain_flags, extract_features, risk_level, risk_percent, advice_key, highlight_text,
     sanitize_for_csv, is_code_notification, CODE_NOTIFICATION_CAP,
     has_warning_language,
 )
@@ -3065,7 +3065,7 @@ summary:focus-visible, input:focus-visible, [tabindex]:focus-visible {
     position: relative;
     overflow: hidden;
     isolation: isolate;
-    padding: 40px 40px 28px;
+    padding: 30px 36px 24px;
     border-radius: var(--radius-xl);
     background: var(--grad-hero);
     color: #ffffff;
@@ -3102,7 +3102,7 @@ summary:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 .hero-grid {
     position: relative;
     display: grid;
-    grid-template-columns: 1.55fr 1fr;
+    grid-template-columns: 1fr auto;
     gap: 36px;
     align-items: center;
 }
@@ -3155,7 +3155,8 @@ summary:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 }
 .badge .ico { width: 15px; height: 15px; color: var(--clr-teal-soft); }
 
-/* Right side: shield visual + readiness card */
+/* Right side: the shield (decorative; the jargon panel and badges that sat
+   here were cut for older visitors, see MASTER.md) */
 .hero-visual {
     position: relative;
     display: flex;
@@ -3166,7 +3167,7 @@ summary:focus-visible, input:focus-visible, [tabindex]:focus-visible {
     position: relative;
     width: 116px;
     height: 116px;
-    margin-bottom: -38px;
+    margin: 14px 0;
     z-index: 2;
     display: grid;
     place-items: center;
@@ -3186,70 +3187,13 @@ summary:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 }
 .hero-shield::after { animation-delay: 1.6s; }
 
-.hero-panel {
-    width: 100%;
-    background: linear-gradient(160deg, rgba(255,255,255,0.16), rgba(255,255,255,0.06));
-    border: 1px solid rgba(255,255,255,0.20);
-    border-radius: var(--radius-lg);
-    padding: 52px 22px 20px;
-    backdrop-filter: blur(14px);
-    text-align: center;
-    box-shadow: 0 18px 40px rgba(2,6,23,0.25);
-}
-
-.hero-panel-title {
-    font-size: 12px;
-    color: #bcd0ee;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    margin-bottom: 4px;
-}
-
-.hero-panel-value {
-    font-family: var(--font-head);
-    font-size: 30px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    background: linear-gradient(90deg, #ffffff 10%, #99f6e4 90%);
-    -webkit-background-clip: text;
-            background-clip: text;
-    color: transparent;
-}
-
-.hero-panel-small {
-    font-size: 14px;
-    color: #d3def0;
-    line-height: 1.55;
-    margin-top: 10px;
-}
-
-.hero-models {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px;
-    margin-top: 14px;
-}
-.hero-models span {
-    font-family: "IBM Plex Mono", ui-monospace, monospace;
-    font-size: 12px;
-    padding: 3px 8px;
-    border-radius: 6px;
-    background: rgba(2,6,23,0.28);
-    border: 1px solid rgba(255,255,255,0.14);
-    color: #c7f5ec;
-}
-
-.hero-models .hero-models-final { background: rgba(45,212,191,0.22); border-color: rgba(94,234,212,0.5); color: #ffffff; font-weight: 600; }
-
 .hero-stats {
     position: relative;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 12px;
-    margin-top: 30px;
-    padding-top: 22px;
+    margin-top: 22px;
+    padding-top: 18px;
     border-top: 1px solid rgba(255,255,255,0.12);
 }
 .hero-stat {
@@ -3427,7 +3371,7 @@ summary:focus-visible, input:focus-visible, [tabindex]:focus-visible {
     border-left: 4px solid #f59e0b;
     border-radius: var(--radius-md);
     color: #92400e;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 500;
     line-height: 1.55;
 }
@@ -3526,7 +3470,7 @@ summary:focus-visible, input:focus-visible, [tabindex]:focus-visible {
     border-radius: var(--radius-lg);
     background: linear-gradient(135deg, rgba(234,241,255,0.8), rgba(230,250,246,0.8));
     color: var(--clr-ink-2);
-    font-size: 15px;
+    font-size: 17px;
     line-height: 1.55;
 }
 .empty-result .sec-ico { background: #ffffff; color: var(--clr-cobalt); box-shadow: var(--shadow-sm); }
@@ -3627,16 +3571,9 @@ summary:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 .risk-critical .verdict-ico { background: #dc2626; box-shadow: 0 8px 20px rgba(220,38,38,.32); }
 
 .verdict-body { flex: 1; min-width: 0; }
-.verdict-kicker {
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
-    opacity: .85;
-}
 .verdict-label {
     font-family: var(--font-head);
-    font-size: 26px;
+    font-size: 30px;
     font-weight: 800;
     letter-spacing: -0.01em;
     line-height: 1.2;
@@ -3660,7 +3597,7 @@ summary:focus-visible, input:focus-visible, [tabindex]:focus-visible {
     background: linear-gradient(135deg, #effdfa, #e8f7ff);
     /* #0f766e on #f0fdfa = ~5.25:1, passes WCAG AA for normal text */
     color: var(--clr-teal);
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
     margin: 4px;
     border: 1px solid #a7f0e1;
@@ -3913,6 +3850,46 @@ textarea:focus {
 .hl-identity {background:#ccfbf1; color:#0f766e;}
 .hl-link     {background:#e0e7ff; color:#3730a3; text-decoration: underline;}
 
+/* ---------- Readability: most visitors are 45+ ----------
+   Body text 17px, the message box 18px, a big "Check" button. The box and
+   the button are the page's one job, so they are the largest controls. */
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] li,
+[data-testid="stMain"] [data-testid="stAlert"] p {
+    font-size: 17px;
+    line-height: 1.6;
+}
+[data-testid="stMain"] [data-testid="stCaptionContainer"],
+[data-testid="stMain"] [data-testid="stCaptionContainer"] p {
+    font-size: 15px;
+    line-height: 1.55;
+}
+[data-testid="stMain"] [data-testid="stWidgetLabel"] p {
+    font-size: 16px;
+    font-weight: 600;
+}
+[data-testid="stMain"] textarea {
+    font-size: 18px !important;
+}
+[data-testid="stFormSubmitButton"] button {
+    min-height: 56px;
+}
+[data-testid="stFormSubmitButton"] button p {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+}
+[data-testid="stMain"] [data-testid="stExpander"] summary p {
+    font-size: 16px;
+}
+.signs-title {
+    font-family: var(--font-head);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--clr-ink);
+    margin: 6px 0 8px;
+}
+.feature-list { margin-top: 18px; }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
     .hero-grid { grid-template-columns: 1fr; gap: 24px; }
@@ -3930,11 +3907,10 @@ textarea:focus {
     /* content-priority: get phone users to the input box faster; the
        readiness panel repeats what the subtitle + badges already say */
     .hero-visual { display: none; }
-    .hero-stats { margin-top: 20px; padding-top: 18px; }
-    .hero-stat-val { font-size: 19px; }
+    .hero-stats { display: none; }
     .logo-title { font-size: 27px; }
     .risk-low, .risk-mid, .risk-high, .risk-critical { flex-wrap: wrap; padding: 16px 18px; gap: 14px; }
-    .verdict-label { font-size: 20px; }
+    .verdict-label { font-size: 24px; }
     .verdict-score { text-align: left; width: 100%; }
     .verdict-score b { display: inline; font-size: 26px; margin-right: 6px; }
     .glass-card, [class*="st-key-card_"] { padding: 18px; }
@@ -3993,11 +3969,15 @@ with st.sidebar:
         help=T["mode_help"]
     )
 
-    threshold = st.slider(
-        T["threshold"], 0.1, 0.9, 0.5, 0.05,
-        key="threshold_slider",
-        help=T["threshold_help"]
-    )
+    # The decision threshold is for people who know what it does (a teacher
+    # or jury trying stricter/looser settings); a visitor checking one
+    # message never needs it, so it sits folded away under its own heading.
+    with st.expander(f"⚙️ {T['expert_settings']}"):
+        threshold = st.slider(
+            T["threshold"], 0.1, 0.9, 0.5, 0.05,
+            key="threshold_slider",
+            help=T["threshold_help"]
+        )
 
     st.divider()
     st.markdown(f"### 🧪 {T['demo']}")
@@ -4028,21 +4008,28 @@ with st.sidebar:
         "Investment Scam": T["demo_investment_scam"],
     }
 
+    # The text box starts empty: a scam example already sitting in it was
+    # easy to mistake for one's own message. A demo fills it only when the
+    # visitor picks one, so the list starts on a placeholder, not on a demo
+    # that is "already selected" and therefore cannot be picked.
     if "main_input_text" not in st.session_state:
-        st.session_state["main_input_text"] = next(iter(demo_texts.values()))
+        st.session_state["main_input_text"] = ""
 
     def apply_demo_change():
         # .get()s rather than bare subscripts: on Streamlit Cloud, a browser
         # tab left open across a redeploy can reconnect and fire this
         # callback before "demo_select" is re-initialized in the fresh
         # session state, or with a value from a stale client-side cache —
-        # fall back to the first demo instead of crashing with a KeyError.
+        # leave the text box as it is instead of crashing with a KeyError.
         selected_demo = st.session_state.get("demo_select")
-        st.session_state["main_input_text"] = demo_texts.get(selected_demo, next(iter(demo_texts.values())))
+        if selected_demo in demo_texts:
+            st.session_state["main_input_text"] = demo_texts[selected_demo]
 
-    demo = st.selectbox(
+    st.selectbox(
         T["demo"],
         list(demo_texts.keys()),
+        index=None,
+        placeholder=T["demo_placeholder"],
         key="demo_select",
         on_change=apply_demo_change,
         format_func=lambda k: demo_labels.get(k, k),
@@ -4082,16 +4069,6 @@ _hero_stats = "".join(
         ("globe", 3, T["stat_languages"]),
     ]
 )
-_hero_badges = "".join(
-    f'<span class="badge">{icon(ic)}{label}</span>'
-    for ic, label in [
-        ("cpu", T["badge_ensemble_ml"]),
-        ("link", T["badge_domain_analysis"]),
-        ("search", T["badge_explainable_ai"]),
-        ("report", T["badge_risk_report"]),
-    ]
-)
-
 st.markdown(f"""
 <div class="hero">
     <div class="hero-glow"></div>
@@ -4105,16 +4082,9 @@ st.markdown(f"""
                 </div>
             </div>
             <div class="hero-subtitle">{T['subtitle']}</div>
-            {_hero_badges}
         </div>
         <div class="hero-visual">
             <div class="hero-shield">{icon("shield-check")}</div>
-            <div class="hero-panel">
-                <div class="hero-panel-title">{T['hero_panel_title']}</div>
-                <div class="hero-panel-value">{T['hero_panel_value']}</div>
-                <div class="hero-panel-small">{T['hero_panel_desc']}</div>
-                <div class="hero-models"><span>LR</span><span>RF</span><span>GB</span><span>TF-IDF</span><span>CHAR</span><span class="hero-models-final">STACK</span></div>
-            </div>
         </div>
     </div>
     <div class="hero-stats">{_hero_stats}</div>
@@ -4337,30 +4307,12 @@ if st.session_state.get("show_install_instructions"):
             )
             st.markdown(T["install_extension_steps"])
 
-# =========================
-# STATS + HOW TO USE + COLOR LEGEND — collapsed by default so a first-time
-# visitor (especially on mobile) reaches the input box without first
-# scrolling past four stat tiles and a 3-step guide. The safety disclaimer
-# stays visible outside the expander since it matters even to someone who
-# never opens this.
-# =========================
-with st.expander(f"🧭 {T['how_to_use']}", expanded=False):
-    st.markdown(f"""
-    <div class="howto-steps">
-        <div class="howto-step">{T['step1']}</div>
-        <div class="howto-step">{T['step2']}</div>
-        <div class="howto-step">{T['step3']}</div>
-    </div>
-    <div class="legend-title">{T['legend_title']}</div>
-    <div class="legend-row">
-        <span class="legend-chip legend-low">{T['low']}</span>
-        <span class="legend-chip legend-mid">{T['mid']}</span>
-        <span class="legend-chip legend-high">{T['high']}</span>
-        <span class="legend-chip legend-critical">{T['critical']}</span>
-    </div>
-    """, unsafe_allow_html=True)
+def render_disclaimer():
+    """The "prototype, can be wrong" note. Shown next to the outcome it
+    qualifies (under the advice, the empty-result hint, or the batch table)
+    instead of between the title and the text box."""
+    st.markdown(f'<div class="disclaimer-box">{T["disclaimer"]}</div>', unsafe_allow_html=True)
 
-st.markdown(f'<div class="disclaimer-box">{T["disclaimer"]}</div>', unsafe_allow_html=True)
 
 # =========================
 # VOICE MODE (speech -> text -> the normal text analysis)
@@ -4440,83 +4392,63 @@ def render_voice_input():
 # =========================
 # INPUT
 # =========================
-left, right = st.columns([2.1, 0.9], gap="large")
+# One column: the text box and its button are the whole job of this page,
+# so nothing sits beside them (the feature list moved to "How to use").
+with st.container(key="card_input"):
 
-with left:
-    with st.container(key="card_input"):
+    if mode == "batch":
+        st.markdown(section_title("table", T["batch"], "indigo"), unsafe_allow_html=True)
+        st.markdown(f'<div class="section-subtitle">{T["batch_subtitle"]}</div>', unsafe_allow_html=True)
 
-        if mode == "batch":
-            st.markdown(section_title("table", T["batch"], "indigo"), unsafe_allow_html=True)
-            st.markdown(f'<div class="section-subtitle">{T["batch_subtitle"]}</div>', unsafe_allow_html=True)
+        with st.form("batch_form", clear_on_submit=False):
+            batch_file = st.file_uploader(T["batch_upload"], type=["csv"], key="batch_file_uploader")
+            batch_column = st.text_input(T["batch_column"], value="text", key="batch_column_input")
+            batch_go = st.form_submit_button(T["batch_run"], width="stretch")
 
-            with st.form("batch_form", clear_on_submit=False):
-                batch_file = st.file_uploader(T["batch_upload"], type=["csv"], key="batch_file_uploader")
-                batch_column = st.text_input(T["batch_column"], value="text", key="batch_column_input")
-                batch_go = st.form_submit_button(T["batch_run"], width="stretch")
+        analyze = False
+        input_text = ""
+    else:
+        st.markdown(section_title("pen", T["input_title"], "blue"), unsafe_allow_html=True)
+        st.markdown(f'<div class="section-subtitle">{T["input_subtitle"]}</div>', unsafe_allow_html=True)
+        if mode == "voice":
+            render_voice_input()
+        elif mode == "call":
+            st.caption(f"ℹ️ {T['call_transcript_hint']}")
 
-            analyze = False
-            input_text = ""
-        else:
-            st.markdown(section_title("pen", T["input_title"], "blue"), unsafe_allow_html=True)
-            st.markdown(f'<div class="section-subtitle">{T["input_subtitle"]}</div>', unsafe_allow_html=True)
-            if mode == "voice":
-                render_voice_input()
+        with st.form("analysis_form", clear_on_submit=False):
+            uploaded = None
+            if mode == "file":
+                uploaded = st.file_uploader(T["upload"], type=["txt"], key="txt_file_uploader")
+
+            if uploaded:
+                input_text = uploaded.read().decode("utf-8", errors="ignore")
+                if len(input_text) > MAX_INPUT_CHARS:
+                    input_text = input_text[:MAX_INPUT_CHARS]
+                    st.warning(T["file_truncated"].format(max_chars=MAX_INPUT_CHARS))
+                st.success(T["file_uploaded"])
             else:
-                st.caption(f"ℹ️ {T['call_transcript_hint']}")
+                input_text = st.text_area(
+                    T["input_label"],
+                    key="main_input_text",
+                    height=200,
+                    max_chars=MAX_INPUT_CHARS,
+                    placeholder=T["call_placeholder"] if mode in ("call", "voice") else T["input_placeholder"],
+                )
 
-            with st.form("analysis_form", clear_on_submit=False):
-                uploaded = None
-                if mode == "file":
-                    uploaded = st.file_uploader(T["upload"], type=["txt"], key="txt_file_uploader")
+            # Counted for the report and history. Not shown under the box:
+            # inside a form the count only changed on submit, so it showed
+            # the previous message's numbers, and the box's own counter
+            # (max_chars) already shows the length while typing.
+            char_count = len(input_text)
+            word_count_val = len(input_text.split()) if input_text.strip() else 0
 
-                if uploaded:
-                    input_text = uploaded.read().decode("utf-8", errors="ignore")
-                    if len(input_text) > MAX_INPUT_CHARS:
-                        input_text = input_text[:MAX_INPUT_CHARS]
-                        st.warning(T["file_truncated"].format(max_chars=MAX_INPUT_CHARS))
-                    st.success(T["file_uploaded"])
-                else:
-                    input_text = st.text_area(
-                        T["input_label"],
-                        key="main_input_text",
-                        height=210,
-                        max_chars=MAX_INPUT_CHARS
-                    )
+            analyze = st.form_submit_button(T["analyze"], width="stretch")
+            if st.session_state.pop("shared_autorun", False):
+                analyze = True
 
-                # FIX: Show live character/word count below textarea
-                char_count = len(input_text)
-                word_count_val = len(input_text.split()) if input_text.strip() else 0
-                st.caption(f"📝 {T['char_count']}: {char_count} | {T['word_count']}: {word_count_val}")
-
-                analyze = st.form_submit_button(T["analyze"], width="stretch")
-                if st.session_state.pop("shared_autorun", False):
-                    analyze = True
-
-            batch_go = False
-            batch_file = None
-            batch_column = "text"
-
-with right:
-    _features = "".join(
-        f'<div class="feat"><span class="feat-ico tone-{tone}">{icon(ic)}</span><span>{label}</span></div>'
-        for ic, tone, label in [
-            ("text", "blue", T["flist_text_analysis"]),
-            ("link", "cyan", T["flist_domain_analysis"]),
-            ("cpu", "indigo", T["flist_ensemble_ml"]),
-            ("search", "teal", T["flist_explainable_result"]),
-            ("highlighter", "amber", T["flist_highlighted_words"]),
-            ("gauge", "rose", T["flist_risk_gauge"]),
-            ("table", "sky", T["flist_batch_csv"]),
-            ("download", "emerald", T["flist_downloadable_report"]),
-            ("alert", "orange", T["flist_real_scam_scenarios"]),
-            ("zap", "slate", T["flist_rule_risk_boost"]),
-        ]
-    )
-    st.markdown(
-        f'<div class="glass-card feature-list">{section_title("layers", T["features"], "blue")}'
-        f'<div class="feat-grid">{_features}</div></div>',
-        unsafe_allow_html=True,
-    )
+        batch_go = False
+        batch_file = None
+        batch_column = "text"
 
 # =========================
 # HISTORY & FEEDBACK INIT
@@ -4574,7 +4506,7 @@ if mode == "batch" and batch_go:
                     results = []
                     for t, p in zip(texts, probs):
                         risk_lbl, _, em = risk_style(p, threshold)
-                        verdict = "FRAUD" if p >= threshold else "SAFE"
+                        verdict = T["fraud_count"] if p >= threshold else T["safe_count"]
                         results.append({
                             "Text": t[:100] + ("..." if len(t) > 100 else ""),
                             "Risk %": round(p * 100, 1),
@@ -4587,7 +4519,7 @@ if mode == "batch" and batch_go:
                     st.dataframe(results_df, width="stretch", hide_index=True)
                     csv_safe_results_df = results_df.assign(Text=results_df["Text"].apply(sanitize_for_csv))
 
-                    fraud_n = sum(1 for r in results if "FRAUD" in r["Verdict"])
+                    fraud_n = int(sum(1 for p in probs if p >= threshold))
                     safe_n = len(results) - fraud_n
 
                     bc1, bc2 = st.columns([1, 1])
@@ -4673,13 +4605,14 @@ if mode != "batch" and analyze:
             "lang": lang,
         }
         st.session_state.pop("feedback_given", None)
+        st.session_state["scroll_to_result"] = time.time_ns()
 
         # Save to history with richer info, persisted to disk
         st.session_state.history.append({
             "Time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "Risk %": round(prob * 100, 1),
             "Level": risk_label,
-            "Verdict": "🚨 FRAUD" if pred == 1 else "✅ SAFE",
+            "Verdict": f"🚨 {T['fraud_count']}" if pred == 1 else f"🔎 {T['safe_count']}",
             "Features": len(explanations),
             "Text": input_text[:70] + ("..." if len(input_text) > 70 else ""),
         })
@@ -4699,47 +4632,56 @@ def _model_probs(r):
 # RESULT DISPLAY (reads from session_state so it survives feedback/history
 # button clicks instead of disappearing on the next rerun)
 # =========================
+if mode == "batch":
+    render_disclaimer()
+
 if mode != "batch" and "last_result" not in st.session_state:
     st.markdown(f'<div class="empty-result"><span class="sec-ico">{icon("search")}</span><span>{T["empty_result_hint"]}</span></div>', unsafe_allow_html=True)
+    render_disclaimer()
 
 if mode != "batch" and "last_result" in st.session_state:
     r = st.session_state["last_result"]
     X_input = pd.DataFrame([r["features"]])
 
     st.markdown(section_title("chart", T["result"], "blue", el_id="fraud-result"), unsafe_allow_html=True)
-    if st.session_state.pop("scroll_to_result", False):
-        # Opened from the Share menu: jump straight to the verdict instead of
-        # leaving the user at the top of the page on a small phone screen.
-        st.iframe("""<script>
-        setTimeout(function () {
+    _scroll = st.session_state.pop("scroll_to_result", False)
+    if _scroll:
+        # After every new check (and when opened from the Share menu) jump
+        # straight to the verdict: below the title and the text box it starts
+        # under the fold on a phone and on a laptop alike. The token differs
+        # per check, so a second check in a row reloads the frame and its
+        # script runs again instead of being reused unchanged.
+        st.iframe(f"""<script>
+        /* check {_scroll} */
+        setTimeout(function () {{
             var el = window.parent.document.getElementById('fraud-result');
-            if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'});
-        }, 400);
+            if (el) el.scrollIntoView({{behavior: 'smooth', block: 'start'}});
+        }}, 400);
         </script>""", height=1, width=1)
 
-    c1, c2, c3, c4 = st.columns(4)
-    c1.markdown(metric_card("chart", "blue", T["risk"], f'{risk_percent(r["prob"])}%'), unsafe_allow_html=True)
-    c2.markdown(metric_card("alert", "amber", T["detected"], len(r["explanations"])), unsafe_allow_html=True)
-    c3.markdown(metric_card("sliders", "indigo", T["threshold"], f'{r["threshold"]:.2f}'), unsafe_allow_html=True)
-    c4.markdown(metric_card("cpu", "teal", T["models_stacked"], len(fm.BASE_MODELS)), unsafe_allow_html=True)
-    st.caption(f"ℹ️ {T['model_help']} · model {MODEL_FINGERPRINT[:8]}")
-
+    # Order for a visitor who reads only the top: the verdict, what to do,
+    # what raised concern. The numbers behind it (score cards, meter, the six
+    # models) are folded into "Technical details" below the feedback buttons.
     _verdict_icon = {"risk-low": "shield-check", "risk-critical": "siren"}.get(r["risk_class"], "shield-alert")
     st.markdown(
         f'<div class="{r["risk_class"]}" role="status" aria-atomic="true">'
         f'<span class="verdict-ico">{icon(_verdict_icon)}</span>'
-        f'<div class="verdict-body"><div class="verdict-kicker">{T["result"]}</div><div class="verdict-label">{T.get(r["risk_class"].removeprefix("risk-"), r["risk_label"])}</div></div>'
+        f'<div class="verdict-body"><div class="verdict-label">{T.get(r["risk_class"].removeprefix("risk-"), r["risk_label"])}</div></div>'
         f'<div class="verdict-score"><b>{risk_percent(r["prob"])}%</b><span>{T["risk"]}</span></div></div>',
         unsafe_allow_html=True,
     )
-    st.progress(float(r["prob"]))
 
-    # Plain-language verdict shown immediately, not buried in a tab
+    # What to do, matched to the coloured level above (advice_key): a
+    # "Suspicious" banner never sits over a reassuring text, and no text
+    # calls a message safe.
     st.markdown(section_title("bulb", T["simple_result"], "amber"), unsafe_allow_html=True)
-    if r["pred"] == 1:
-        st.error(T["bad_advice"])
+    _advice = advice_key(r["prob"], r["threshold"])
+    if _advice == "bad_advice":
+        st.error(T[_advice], icon=":material/gpp_bad:")
+    elif _advice == "mid_advice":
+        st.warning(T[_advice], icon=":material/help:")
     else:
-        st.success(T["good_advice"])
+        st.info(T[_advice], icon=":material/info:")
     # The model reads "code / password" as a scam signal, so say why this
     # message was capped instead of leaving the visitor to guess.
     if r.get("code_notification"):
@@ -4750,6 +4692,12 @@ if mode != "batch" and "last_result" in st.session_state:
     # warning asks for nothing.
     elif r.get("warning_language"):
         st.info(T["warning_language_note"])
+    render_disclaimer()
+
+    if r["explanations"]:
+        st.markdown(f'<div class="signs-title">{T["signs_title"]}</div>', unsafe_allow_html=True)
+        st.markdown("".join(f'<span class="feature-chip">{e}</span>' for e in r["explanations"]),
+                    unsafe_allow_html=True)
 
     already_gave_feedback = st.session_state.get("feedback_given")
     fb_label, fb1, fb2 = st.columns([2, 1, 1])
@@ -4799,25 +4747,33 @@ if mode != "batch" and "last_result" in st.session_state:
             help=T["mistakes_note"],
         )
 
-    chart_col1, chart_col2 = st.columns(2)
-    with chart_col1:
-        st.markdown(render_risk_meter(r["prob"], r["threshold"], T["gauge_title"], T["meter_score"], T["threshold"], T["meter_aria"]), unsafe_allow_html=True)
-    with chart_col2:
-        st.markdown(f"**{T['model_compare']}**")
-        model_df = pd.DataFrame(
-            {"Probability (%)": [p * 100 for p in _model_probs(r)]},
-            index=[fm.MODEL_DISPLAY_NAMES[k] for k in fm.BASE_MODELS],
-        )
-        st.bar_chart(model_df, height=220)
+    with st.expander(f"📊 {T['tech_details']}", expanded=False):
+        c1, c2, c3, c4 = st.columns(4)
+        c1.markdown(metric_card("chart", "blue", T["risk"], f'{risk_percent(r["prob"])}%'), unsafe_allow_html=True)
+        c2.markdown(metric_card("alert", "amber", T["detected"], len(r["explanations"])), unsafe_allow_html=True)
+        c3.markdown(metric_card("sliders", "indigo", T["threshold"], f'{r["threshold"]:.2f}'), unsafe_allow_html=True)
+        c4.markdown(metric_card("cpu", "teal", T["models_stacked"], len(fm.BASE_MODELS)), unsafe_allow_html=True)
+        st.caption(f"ℹ️ {T['model_help']} · model {MODEL_FINGERPRINT[:8]}")
 
-        probs_spread = max(_model_probs(r)) - min(_model_probs(r))
-        if probs_spread < 0.15:
-            agreement_msg = T["agreement_high"]
-        elif probs_spread < 0.35:
-            agreement_msg = T["agreement_mid"]
-        else:
-            agreement_msg = T["agreement_low"]
-        st.caption(f"**{T['agreement_title']}:** {agreement_msg}")
+        chart_col1, chart_col2 = st.columns(2)
+        with chart_col1:
+            st.markdown(render_risk_meter(r["prob"], r["threshold"], T["gauge_title"], T["meter_score"], T["threshold"], T["meter_aria"]), unsafe_allow_html=True)
+        with chart_col2:
+            st.markdown(f"**{T['model_compare']}**")
+            model_df = pd.DataFrame(
+                {"Probability (%)": [p * 100 for p in _model_probs(r)]},
+                index=[fm.MODEL_DISPLAY_NAMES[k] for k in fm.BASE_MODELS],
+            )
+            st.bar_chart(model_df, height=220)
+
+            probs_spread = max(_model_probs(r)) - min(_model_probs(r))
+            if probs_spread < 0.15:
+                agreement_msg = T["agreement_high"]
+            elif probs_spread < 0.35:
+                agreement_msg = T["agreement_mid"]
+            else:
+                agreement_msg = T["agreement_low"]
+            st.caption(f"**{T['agreement_title']}:** {agreement_msg}")
 
     tab1, tab2, tab3, tab4 = st.tabs([
         T["explain_tab"],
@@ -4832,7 +4788,10 @@ if mode != "batch" and "last_result" in st.session_state:
             chips = "".join([f'<span class="feature-chip">{e}</span>' for e in r["explanations"]])
             st.markdown(chips, unsafe_allow_html=True)
         else:
-            st.success(T["no_features"])
+            # Neutral, not green: the model can still score a message high
+            # without any of these rule-based signs (no green "all clear"
+            # under a red verdict).
+            st.info(T["no_features"])
 
         st.subheader(T["highlighted"])
         st.markdown(f"""
@@ -4960,7 +4919,7 @@ Rule boost (stacker input):      +{r["boost"]*100:.1f}%
 Final fraud risk (stacked, calibrated): {r["prob"]*100:.1f}%
 Risk level:                      {r["risk_label"]}
 Decision threshold:              {r["threshold"]}
-Prediction:                      {"FRAUD" if r["pred"] == 1 else "SAFE"}
+Prediction:                      {"FRAUD" if r["pred"] == 1 else "NO CLEAR SIGNS OF FRAUD"}
 
 DETECTED FEATURES ({len(r["explanations"])}):
 {chr(10).join("- " + e for e in r["explanations"]) if r["explanations"] else "No strong fraud indicators"}
@@ -4973,7 +4932,7 @@ Characters: {r["char_count"]}
 Words: {r["word_count_val"]}
 
 SECURITY ADVICE:
-{T["bad_advice"] if r["pred"] == 1 else T["good_advice"]}
+{T[advice_key(r["prob"], r["threshold"])]}
 """
         result_json = json.dumps({
             "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -5077,5 +5036,51 @@ SECURITY ADVICE:
             if st.session_state.get("deep_analysis_result"):
                 st.markdown(f"**{T['deep_analysis_result_title']}**")
                 st.info(st.session_state["deep_analysis_result"])
+
+# =========================
+# HOW TO USE + COLOUR LEGEND + FEATURES — collapsed, and below the result, so
+# a first-time visitor (especially on a phone) reaches the text box straight
+# from the title. The "prototype" disclaimer is not in here: it is shown
+# next to every outcome (render_disclaimer).
+# =========================
+_features = "".join(
+    f'<div class="feat"><span class="feat-ico tone-{tone}">{icon(ic)}</span><span>{label}</span></div>'
+    for ic, tone, label in [
+        ("text", "blue", T["flist_text_analysis"]),
+        ("link", "cyan", T["flist_domain_analysis"]),
+        ("cpu", "indigo", T["flist_ensemble_ml"]),
+        ("search", "teal", T["flist_explainable_result"]),
+        ("highlighter", "amber", T["flist_highlighted_words"]),
+        ("gauge", "rose", T["flist_risk_gauge"]),
+        ("table", "sky", T["flist_batch_csv"]),
+        ("download", "emerald", T["flist_downloadable_report"]),
+        ("alert", "orange", T["flist_real_scam_scenarios"]),
+        ("zap", "slate", T["flist_rule_risk_boost"]),
+    ]
+)
+
+with st.expander(f"🧭 {T['how_to_use']}", expanded=False):
+    st.markdown(f"""
+    <div class="howto-steps">
+        <div class="howto-step">{T['step1']}</div>
+        <div class="howto-step">{T['step2']}</div>
+        <div class="howto-step">{T['step3']}</div>
+    </div>
+    <div class="legend-title">{T['legend_title']}</div>
+    <div class="legend-row">
+        <span class="legend-chip legend-low">{T['low']}</span>
+        <span class="legend-chip legend-mid">{T['mid']}</span>
+        <span class="legend-chip legend-high">{T['high']}</span>
+        <span class="legend-chip legend-critical">{T['critical']}</span>
+    </div>
+    """, unsafe_allow_html=True)
+    # The feature list used to sit beside the text box, where on a phone it
+    # pushed the verdict ten rows further down; it is for the curious, so it
+    # lives here with the rest of the "how it works" material.
+    st.markdown(
+        f'<div class="feature-list">{section_title("layers", T["features"], "blue")}'
+        f'<div class="feat-grid">{_features}</div></div>',
+        unsafe_allow_html=True,
+    )
 
 st.markdown(f'<div class="footer"><div class="footer-brand">{icon("shield-check")}AI Fraud Detector</div><div>{T["footer"]} · {T["badge_ensemble_ml"]} · {datetime.now().year}</div></div>', unsafe_allow_html=True)
