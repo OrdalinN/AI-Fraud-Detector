@@ -433,6 +433,18 @@ def risk_level(prob, threshold=0.5):
         return "high", "risk-high", "🟠"
     return "critical", "risk-critical", "🔴"
 
+def advice_key(prob, threshold=0.5):
+    """Translation key of the advice shown under the verdict.
+
+    It follows risk_level(), so the advice always matches the coloured level:
+    "bad_advice" at or above the threshold, "mid_advice" for the yellow
+    "suspicious" band just below it, "good_advice" for a low score. None of
+    them says the message is safe: a low score only means no clear signs were
+    found. The extension and the phone page pick theirs the same way
+    (detector.js adviceKeyFor)."""
+    level = risk_level(prob, threshold)[0]
+    return {"low": "good_advice", "mid": "mid_advice"}.get(level, "bad_advice")
+
 def risk_percent(prob):
     """The risk percentage as shown to people, e.g. "87.3": one decimal, at
     most 99.9 (no model is that certain). The browser extension formats it

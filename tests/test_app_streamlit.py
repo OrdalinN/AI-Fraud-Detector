@@ -386,3 +386,57 @@ def test_ordinary_scam_gets_no_warning_language_note(isolated_cwd):
     _submit_message(at, "Срочно! Ваша карта заблокирована, отправьте код на http://kaspi-verify.xyz")
     assert not at.exception, at.exception
     assert at.session_state["last_result"]["warning_language"] is False
+
+
+def test_text_box_starts_empty_and_a_demo_fills_it(isolated_cwd):
+    # A scam example already sitting in the box was easy to take for one's
+    # own message, so the box starts empty and a demo fills it only when the
+    # visitor picks one.
+    at = AppTest.from_file(APP_PATH, default_timeout=90)
+    at.run()
+    assert not at.exception, at.exception
+    assert at.text_area(key="main_input_text").value == ""
+    assert at.selectbox(key="demo_select").value is None
+    at.selectbox(key="demo_select").set_value("Fraud SMS").run()
+    assert not at.exception, at.exception
+    assert "карта заблокирована" in at.text_area(key="main_input_text").value
+
+
+def test_advice_under_the_verdict_matches_its_colour(isolated_cwd):
+    # The advice follows the coloured level (fraud_logic.advice_key): red for
+    # high/critical, yellow for "Suspicious", blue for low, and there is no
+    # green "safe" box anywhere on a result.
+    at = AppTest.from_file(APP_PATH, default_timeout=90)
+    at.run()
+    T = get_translations(at.session_state["lang"])
+
+    _submit_message(at, "Срочно! Ваша карта заблокирована, отправьте код из SMS http://secure-login.xyz")
+    assert not at.exception, at.exception
+    assert T["bad_advice"] in [e.value for e in at.error]
+    assert not at.success
+
+    _submit_message(at, "Привет, завтра урок математики в 9:00. Не забудь тетрадь.")
+    assert at.session_state["last_result"]["risk_class"] == "risk-low"
+    assert T["good_advice"] in [i.value for i in at.info]
+    assert T["bad_advice"] not in [e.value for e in at.error]
+    assert not at.success
+
+    # "Suspicious" is the band [0.6 * threshold, threshold): pick a message
+    # with a middling score and a slider value that puts it in that band.
+    thr = None
+    for text in ("Мама, привет! Я сегодня задержусь на тренировке, приду к восьми. Купи, пожалуйста, хлеб.",
+                 "Здравствуйте! Вам звонили из банка, перезвоните по номеру 8 700 123 45 67."):
+        _submit_message(at, text)
+        p = at.session_state["last_result"]["prob"]
+        thr = next((t / 100 for t in range(10, 95, 5) if p < t / 100 <= p / 0.6), None)
+        if thr is not None:
+            break
+    assert thr is not None, "no candidate message has a score a threshold can make 'Suspicious'"
+    at.slider(key="threshold_slider").set_value(thr).run()
+    _submit_message(at, text)
+    assert not at.exception, at.exception
+    assert at.session_state["last_result"]["risk_class"] == "risk-mid"
+    assert T["mid_advice"] in [w.value for w in at.warning]
+    assert T["good_advice"] not in [i.value for i in at.info]
+    assert not at.success
+

@@ -219,6 +219,25 @@ test("riskStyle() boundaries match risk_level()'s threshold-relative 0.3/0.5/0.8
   assert.equal(riskStyle(1.0).levelKey, "critical");
 });
 
+test("adviceKeyFor() follows the coloured level, like fraud_logic.advice_key()", () => {
+  const { riskStyle, adviceKeyFor } = require("../detector.js");
+  assert.equal(adviceKeyFor(riskStyle(0).levelKey), "adviceGood");
+  assert.equal(adviceKeyFor(riskStyle(0.29).levelKey), "adviceGood");
+  assert.equal(adviceKeyFor(riskStyle(0.3).levelKey), "adviceMid");
+  assert.equal(adviceKeyFor(riskStyle(0.49).levelKey), "adviceMid");
+  assert.equal(adviceKeyFor(riskStyle(0.5).levelKey), "adviceBad");
+  assert.equal(adviceKeyFor(riskStyle(1.0).levelKey), "adviceBad");
+});
+
+test("analyzeText() returns the advice key of its own level", () => {
+  const { adviceKeyFor } = require("../detector.js");
+  for (const text of ["Ваша карта заблокирована, срочно перейдите по ссылке bit.ly/x и введите код",
+                      "Мама, я задержусь после школы, заберёшь меня?"]) {
+    const r = FraudDetector.analyzeText(text);
+    assert.equal(r.adviceKey, adviceKeyFor(r.levelKey), text);
+  }
+});
+
 test("riskStyle() badge never contradicts the isFraud (prob >= 0.5) verdict", () => {
   // Regression test for the bug this fixed: mid used to extend to 0.6, so a
   // prob in [0.5, 0.6) showed a yellow "mid" badge next to an already-FRAUD

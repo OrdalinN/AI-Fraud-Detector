@@ -7,7 +7,7 @@
 ---
 
 **Project:** AI Fraud Detector
-**Updated:** 2026-10-16. Built with ui-ux-pro-max guidance, edited to match what is actually implemented.
+**Updated:** 2026-12-20 (layout for older visitors). Built with ui-ux-pro-max guidance, edited to match what is actually implemented.
 **Category:** Security / Fintech tool
 **Direction (2026-10-17 reskin):** "Graphite & Sky": graphite hero, sky-700 `#0369a1` primary (5.9:1 on white), tighter radii 6/10/14/18, IBM Plex Sans for headings (Montserrat dropped). Values below the table header may be stale; `:root` in app.py wins.
 **Previous direction:** "Trust, rich": the navy/cobalt/teal brand with gradient depth, colour-coded icon tiles and layered cards.
@@ -53,8 +53,9 @@
 - **Body:** IBM Plex Sans 400/500/600/700
 - **Mono (domains, model tags):** IBM Plex Mono
 - All three cover the Russian and Kazakh Cyrillic letters (ә ғ қ ң ө ұ ү һ і). Check any new font for this before adopting it.
-- **Scale:** 12 (labels, uppercase +0.06em) / 13–14 (meta) / 15–16 (body) / 20 (section title) / 26–34 (metric and verdict values) / 44 (hero title)
-- Inputs 16px (prevents iOS zoom). Numbers use `tabular-nums`.
+- **Scale:** 12 (labels, uppercase +0.06em) / 13–14 (meta, sidebar) / 15 (captions, chips) / 16 (widget labels, disclaimer) / 17 (body text and alerts in the main area) / 20 (section title) / 26–34 (metric and verdict values) / 44 (hero title)
+- **Readability floor for the main area** (most visitors are 45+; the "Readability" block in app.py's CSS): body and alert text 17px / 1.6, captions 15px, the message box 18px, the "Check the message" button 18px/700 at 56px high, the verdict label 30px (24px on phones). Don't add main-area text below 15px.
+- Inputs at least 16px (prevents iOS zoom). Numbers use `tabular-nums`.
 
 ## Radius, Shadow
 
@@ -73,16 +74,21 @@ Spacing follows a 4/8px rhythm.
 
 ## Components
 
-- **Hero:** `--grad-hero`, masked 34px grid, drifting teal glow, and the canvas particle network (the `HERO PARTICLE EFFECT` script, which already respects reduced motion). Left: logo, kicker, title ("AI" in teal-cyan gradient), subtitle, icon badges. Right: a glowing shield with pulsing rings above a glass "readiness" panel with model tags (LR · RF · GB · TF-IDF · CHAR · STACK). Bottom: 4 icon stats (examples, categories, accuracy, languages). Under 640px the right-hand visual is hidden so the input box comes sooner.
+- **Hero:** `--grad-hero`, masked 34px grid, drifting teal glow, and the canvas particle network (the `HERO PARTICLE EFFECT` script, which already respects reduced motion). Left: logo, kicker, title ("AI" in teal-cyan gradient) and a one-sentence plain subtitle (what to check, no "transcript"/"ensemble" jargon). Right: a glowing shield with pulsing rings. Bottom: 4 icon stats (examples, categories, accuracy, languages). The icon badges and the "readiness" panel with model tags were removed (Dec 2026): jargon for the main users, and they pushed the text box below the first screen. Under 640px the shield and the stats are hidden too.
+- **Page order (visitor first):** hero → text box card (full width, nothing beside it) → result or empty state → "How to use" expander (steps, colour legend, features list) → deep analysis → footer. The text box and its button must stay on the first screen at 1440×900 and 390×844.
+- **Text box:** starts empty with a placeholder (`input_placeholder`, `call_placeholder` in call/voice mode); a demo fills it only when picked from the sidebar list, which starts on `demo_placeholder`. The call hint caption shows only in call mode.
+- **Result order:** verdict banner → "What to do" (`advice_key()`: `st.error` for high/critical, `st.warning` for Suspicious, `st.info` for low) → notes (code / warning language) → disclaimer → "What raised concern" chips → feedback buttons → "Technical details" expander (4 metric cards, model caption, risk meter, model chart, agreement) → tabs. After every check the page scrolls to the verdict.
+- **Disclaimer:** `render_disclaimer()`, shown next to the outcome it qualifies (under the advice, the empty state or the batch table), never between the title and the text box.
+- **Sidebar settings:** the decision threshold lives in a folded "Expert settings" expander.
 - **Cards:** two kinds. `.glass-card` is for content rendered in a single `st.markdown` call. `st.container(key="card_*")` is for cards that contain widgets; never open and close a `<div>` across separate `st.markdown` calls, because Streamlit doesn't nest them. Cards are white with a 1px border, `--radius-lg` and `--shadow-md`, plus a 4px `--grad-brand` bar across the top (the deep-analysis card uses a teal gradient).
 - **Section title:** `section_title(icon, text, tone)` produces a 40px tone tile followed by Montserrat 20/700 text.
-- **Primary button:** `--grad-brand`, white 600 text, min-height 46px, `--shadow-brand`. On hover the gradient slides and the button lifts 1px.
+- **Primary button:** `--grad-brand`, white 600 text, min-height 46px, `--shadow-brand`. On hover the gradient slides and the button lifts 1px. The form's "Check the message" button is larger: 56px, 18px/700, a plain label without an emoji.
 - **Secondary button** (downloads): white, cobalt text, `#bcd0f5` border.
-- **Metric card:** `metric_card(icon, tone, label, value)`, with a tone tile, uppercase label, Montserrat value, a soft tinted corner glow, and lift on hover.
+- **Metric card:** `metric_card(icon, tone, label, value)`, with a tone tile, uppercase label, Montserrat value, a soft tinted corner glow, and lift on hover. On the result they sit inside "Technical details", not above the verdict.
 - **Percentages:** always format with `risk_percent()` (one decimal, capped at 99.9), so the cards, verdict and meter show the same number.
-- **Verdict banner:** a gradient tint, 6px left accent and a 56px solid icon tile, followed by a kicker, the level label and the score %. It has `role="status" aria-atomic="true"`. Its label comes from the current language (`T[level]`), so it changes when the language is switched.
+- **Verdict banner:** a gradient tint, 6px left accent and a 56px solid icon tile, followed by the level label and the score % (no kicker: the section title above already says "Result"). It has `role="status" aria-atomic="true"`. Its label comes from the current language (`T[level]`), so it changes when the language is switched.
 - **Risk meter:** a card with a 14px green→red track, pointer, dashed threshold line, and a text legend giving the score and threshold. It has `role="img"` with an aria-label.
-- **Features panel:** 10 rows, each with a 34px tone tile and a label.
+- **Features panel:** 10 rows, each with a 34px tone tile and a label, inside the "How to use" expander.
 - **Sidebar:** dark navy with blue and teal glows. The selected language pill uses a gradient. Model accuracies (held-out test) are shown as labelled gradient bars, with the final stacked model highlighted.
 - **Empty state:** a dashed box with a blue→teal tint, a search icon and a one-sentence hint.
 - **Icons:** Lucide via `icon(name)`, using 2px strokes and `aria-hidden` (always shown beside text). Don't add emoji as structural icons in new UI.
@@ -104,6 +110,9 @@ Spacing follows a 4/8px rhythm.
 - ❌ Purple/pink AI gradients, playful or "clay" styling
 - ❌ Emojis as structural icons; use `icon()`
 - ❌ Colour as the only signal for risk
+- ❌ Calling a message "safe" / «безопасно» / «қауіпсіз», or a green success box on a result: a low score means "no clear signs", not a guarantee (`tests/test_fraud_logic.py` checks the wording, `tests/test_app_streamlit.py` the boxes)
+- ❌ Advice that disagrees with the coloured level (e.g. reassuring text under a yellow "Suspicious" banner); use `advice_key()`
+- ❌ Technical cards, charts or jargon between the visitor and the verdict
 - ❌ Text contrast below 4.5:1 (e.g. `#94a3b8` on white)
 - ❌ Invisible focus states
 - ❌ Raw hex values in new components; use the `:root` tokens and tone classes
@@ -122,4 +131,5 @@ Spacing follows a 4/8px rhythm.
 - [ ] Visible keyboard focus
 - [ ] `prefers-reduced-motion` respected
 - [ ] Tested at 375px, 768px, 1024px, 1440px; no horizontal scroll
+- [ ] Text box and "Check the message" button visible without scrolling at 1440×900 and 390×844
 - [ ] New strings added to KZ, RU and EN; facts match the code (5 models + stacker: LR, RF, GB, TF-IDF/NB, char n-gram LR; accuracy = held-out `ENSEMBLE_ACCURACY`)

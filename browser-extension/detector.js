@@ -594,6 +594,17 @@ function riskStyle(prob) {
   return { levelKey: "critical", cssClass: "risk-critical", emoji: "🔴" };
 }
 
+// Which i18n advice goes under the verdict. It follows the coloured level, so
+// a yellow "Suspicious" badge never sits above "nothing found": adviceBad for
+// high/critical, adviceMid for the suspicious band, adviceGood for a low
+// score. None of the three calls a message safe. Mirrors
+// fraud_logic.advice_key() in the Python app.
+function adviceKeyFor(levelKey) {
+  if (levelKey === "low") return "adviceGood";
+  if (levelKey === "mid") return "adviceMid";
+  return "adviceBad";
+}
+
 // The risk percentage as text, exactly as the site shows it
 // (fraud_logic.risk_percent: one decimal, Python's round-half-even, at most
 // 99.9 - no model is that certain).
@@ -644,6 +655,7 @@ function analyzeText(text, scorer) {
     pct: riskPercent(prob),
     isFraud: prob >= 0.5,
     ...style,
+    adviceKey: adviceKeyFor(style.levelKey),
     reasons,
     domainInfo,
     modelWords,
@@ -667,7 +679,7 @@ if (typeof self !== "undefined") {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     analyzeText, extractFeatures, lrScore, heuristicBaseScore, ruleBoost, riskPercent, pySplit, countDigits, pyRound2,
-    brandImpersonation, domainFlags, getDomain, levenshtein, riskStyle,
+    brandImpersonation, domainFlags, getDomain, levenshtein, riskStyle, adviceKeyFor,
     extractUrls, extractBareDomains, LR_FEATURE_ORDER, isCodeNotification, hasWarningLanguage
   };
 }

@@ -33,10 +33,10 @@ You paste in a suspicious message (or upload a file, or a whole spreadsheet of m
 
 - **How likely it is to be fraud** (a 0–100% risk score)
 - **Why** — which specific words, phrases, or link patterns triggered the score
-- **What to do about it** — plain-language safety advice
-- **How confident the system is** — whether its five underlying models agree or disagree with each other
+- **What to do about it** — plain-language advice that matches the coloured risk level (it never calls a message "safe": a low score only means no clear signs were found)
+- **How confident the system is** — whether its six underlying models agree or disagree with each other
 
-It's designed to be understandable by anyone, not just technical users: a plain-language "how to use this" guide, a color legend, and tooltips explain the interface without requiring any ML background.
+It's designed to be understandable by anyone, not just technical users — above all the people most targeted by these scams, who are often 45 or older. The text box and a large "Check the message" button are on the first screen of a laptop and a phone; the result reads top-down: the verdict, what to do, what raised concern, then a "Technical details" section (score cards, risk meter, the six models) that stays folded unless opened. Body text is 17px and the message box 18px. A plain-language "how to use this" guide, a color legend and tooltips explain the rest without requiring any ML background.
 
 ## How it works
 
