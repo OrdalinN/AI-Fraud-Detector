@@ -59,6 +59,19 @@ test("the popup / labels show the same percentage and verdict as the site", () =
   for (const [p, want] of golden.pct_probe) assert.equal(riskPercent(p), want, String(p));
 });
 
+test("a child's everyday text is not flagged, the 'mum, it's me' scam is", () => {
+  // Before data/family/ was added the first one scored 61 % (red) and the
+  // second 90 % (reports/family/REPORT_RU.md).
+  const low = analyzeText("Мама, привет! Я сегодня задержусь на тренировке, приду к восьми. Купи, пожалуйста, хлеб.", scorer);
+  assert.ok(low.prob < 0.3, `everyday message: ${low.pct}`);
+  const call = analyzeText("Мам, срочно перезвони, когда сможешь, по поводу дачи", scorer);
+  assert.ok(!call.isFraud, `"call me back" message: ${call.pct}`);
+  for (const scam of [
+    "Мамуль, привет! Срочно скажи код, который тебе сейчас придёт в SMS, я по ошибке указал твой номер",
+    "Апа, сәлем! Қазір SMS-пен келетін кодты тез айтшы, нөміріңді қателесіп жазып қойдым",
+  ]) assert.ok(analyzeText(scam, scorer).isFraud, scam);
+});
+
 test("TF-IDF tokens follow Python's \\w\\w+", () => {
   assert.deepEqual(wordTokens("a ab snake_case 12 é ²³ к0д"), ["ab", "snake_case", "12", "²³", "к0д"]);
 });

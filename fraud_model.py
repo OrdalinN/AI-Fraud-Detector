@@ -114,6 +114,8 @@ BANK_TRAIN_PATH = Path(__file__).resolve().parent / "data" / "bank" / "bank_noti
 BANK_TEST_PATH = Path(__file__).resolve().parent / "data" / "bank" / "bank_notifications_test.csv"
 SCHEMES_TRAIN_PATH = Path(__file__).resolve().parent / "data" / "schemes" / "kz_schemes_train.csv"
 SCHEMES_TEST_PATH = Path(__file__).resolve().parent / "data" / "schemes" / "kz_schemes_test.csv"
+FAMILY_TRAIN_PATH = Path(__file__).resolve().parent / "data" / "family" / "family_train.csv"
+FAMILY_TEST_PATH = Path(__file__).resolve().parent / "data" / "family" / "family_test.csv"
 REAL_TRAIN_N_HAM = 300
 REAL_TRAIN_N_SPAM = 100
 
@@ -231,12 +233,26 @@ def load_kz_schemes(path: Path = SCHEMES_TRAIN_PATH) -> list[list]:
     return [[t, int(label)] for t, label in zip(df["text"], df["label"])]
 
 
+def load_family_messages(path: Path = FAMILY_TRAIN_PATH) -> list[list]:
+    """Everyday RU/KZ family chat (SAFE: "Мама, привет! Сегодня задержусь,
+    купи, пожалуйста, хлеб", "срочно перезвони насчёт дачи") and the
+    "it's me, send money / tell me the code" scams written the same way
+    (FRAUD), from scripts/make_family_messages.py. Added to training like
+    the bank and schemes files, so the jury's 282-message test stays the
+    same. Returns [] if the file is missing."""
+    if not Path(path).exists():
+        return []
+    df = pd.read_csv(path, dtype={"text": str}).dropna(subset=["text", "label"])
+    return [[t, int(label)] for t, label in zip(df["text"], df["label"])]
+
+
 def extra_training_examples() -> list[list]:
     """Everything added to app.py's hand-written `data` for training: the
     real-SMS sample + the bank-notification file + the Kazakhstan-schemes
-    file. app.py and both export scripts use this one function, so the
-    site, the extension and Android train on the same messages."""
-    return load_real_training_sample() + load_bank_notifications() + load_kz_schemes()
+    file + the family-messages file. app.py and both export scripts use
+    this one function, so the site, the extension and Android train on the
+    same messages."""
+    return load_real_training_sample() + load_bank_notifications() + load_kz_schemes() + load_family_messages()
 
 
 def load_bank_notifications_test(path: Path = BANK_TEST_PATH) -> pd.DataFrame:
@@ -248,6 +264,12 @@ def load_bank_notifications_test(path: Path = BANK_TEST_PATH) -> pd.DataFrame:
 def load_kz_schemes_test(path: Path = SCHEMES_TEST_PATH) -> pd.DataFrame:
     """Hand-written RU/KZ scams and genuine look-alikes in wording that is
     NOT in the scheme templates; used only for evaluation."""
+    return pd.read_csv(path, dtype={"text": str}).dropna(subset=["text", "label"])
+
+
+def load_family_test(path: Path = FAMILY_TEST_PATH) -> pd.DataFrame:
+    """Hand-written family messages and relative-in-trouble scams in wording
+    that is NOT in the family templates; used only for evaluation."""
     return pd.read_csv(path, dtype={"text": str}).dropna(subset=["text", "label"])
 
 

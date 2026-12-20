@@ -2704,7 +2704,13 @@ bank_training_examples = fm.load_bank_notifications()
 # them "Скинь 80 тысяч, пожалуйста, вечером верну" passed and a real 1414
 # permit-expiry SMS scored 99 %.
 schemes_training_examples = fm.load_kz_schemes()
-training_data = training_data + real_training_examples + bank_training_examples + schemes_training_examples
+# Everyday family chat + "it's me, send money" scams written the same way
+# (data/family/, scripts/make_family_messages.py): without them "Мама, привет!
+# Я сегодня задержусь на тренировке, приду к восьми. Купи, пожалуйста, хлеб."
+# scored 61 % and "Мам, срочно перезвони ... по поводу дачи" 90 %.
+family_training_examples = fm.load_family_messages()
+training_data = (training_data + real_training_examples + bank_training_examples
+                 + schemes_training_examples + family_training_examples)
 # Identifies the exact training set; the extension's model file carries the
 # same value (shown in both UIs, checked by tests/test_extension_ensemble.py).
 MODEL_FINGERPRINT = fm.training_fingerprint([t for t, _ in training_data], [label for _, label in training_data])

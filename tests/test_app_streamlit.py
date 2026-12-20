@@ -423,8 +423,11 @@ def test_advice_under_the_verdict_matches_its_colour(isolated_cwd):
 
     # "Suspicious" is the band [0.6 * threshold, threshold): pick a message
     # with a middling score and a slider value that puts it in that band.
+    # "New number" messages are the ambiguous case (data/family/family_test.csv):
+    # from a real son or from a scammer they read the same.
     thr = None
-    for text in ("Мама, привет! Я сегодня задержусь на тренировке, приду к восьми. Купи, пожалуйста, хлеб.",
+    for text in ("Мам, это мой новый номер, старую симку потерял. Сохрани, вечером позвоню",
+                 "Апа, бұл менің жаңа нөмірім, ескі симканы жоғалтып алдым. Сақтап қой, кешке қоңырау шаламын",
                  "Здравствуйте! Вам звонили из банка, перезвоните по номеру 8 700 123 45 67."):
         _submit_message(at, text)
         p = at.session_state["last_result"]["prob"]
