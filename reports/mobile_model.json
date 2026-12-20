@@ -2,48 +2,48 @@
   "max_features": 20000,
   "jury_test": {
     "0.5": {
-      "TN": 144,
-      "FP": 8,
+      "TN": 146,
+      "FP": 6,
       "FN": 11,
       "TP": 119,
-      "accuracy": 0.9326,
+      "accuracy": 0.9397,
       "recall": 0.9154,
-      "fpr": 0.0526
+      "fpr": 0.0395
     },
     "0.8": {
-      "TN": 151,
-      "FP": 1,
-      "FN": 54,
-      "TP": 76,
-      "accuracy": 0.805,
-      "recall": 0.5846,
-      "fpr": 0.0066
+      "TN": 152,
+      "FP": 0,
+      "FN": 49,
+      "TP": 81,
+      "accuracy": 0.8262,
+      "recall": 0.6231,
+      "fpr": 0.0
     },
     "0.95": {
       "TN": 152,
       "FP": 0,
-      "FN": 94,
-      "TP": 36,
-      "accuracy": 0.6667,
-      "recall": 0.2769,
+      "FN": 89,
+      "TP": 41,
+      "accuracy": 0.6844,
+      "recall": 0.3154,
       "fpr": 0.0
     }
   },
   "real_holdout_trained_on_full": {
     "0.5": {
-      "false_alarms_on_real_legit": 0.0129,
-      "flagged_real_spam": 0.8735
+      "false_alarms_on_real_legit": 0.0125,
+      "flagged_real_spam": 0.8795
     },
     "0.8": {
       "false_alarms_on_real_legit": 0.0022,
-      "flagged_real_spam": 0.6988
+      "flagged_real_spam": 0.7018
     },
     "0.95": {
       "false_alarms_on_real_legit": 0.0,
-      "flagged_real_spam": 0.2801
+      "flagged_real_spam": 0.2952
     }
   },
-  "reference_vs_sklearn_max_abs_diff": 1.5543122344752192e-15,
-  "model_file_bytes": 902074,
+  "reference_vs_sklearn_max_abs_diff": 1.887379141862766e-15,
+  "model_file_bytes": 900428,
   "n_ngrams": 20000
 }

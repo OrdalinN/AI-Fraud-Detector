@@ -5,13 +5,14 @@ app's re-implementation computes the same probabilities as scikit-learn.
     python scripts/export_mobile_model.py
 
 Which model: the character n-gram + logistic regression member of the web
-app's ensemble - the strongest single model (93.3% on the jury's 282-message
-test, vs 96.1% for the full ensemble; reports/mobile_model.json) and the only
+app's ensemble - the strongest single model (94.0% on the jury's 282-message
+test, vs 95.0% for the full ensemble; reports/mobile_model.json) and the only
 one that is tiny, has no hand-written keyword lists to port, and needs
 nothing but arithmetic to run. Vocabulary is capped at 20,000 n-grams
 (~0.9 MB file). Trained on the same data as the web app: the 1,398
-hand-written examples + 400 real UCI SMS + the bank-notification and
-Kazakhstan-schemes files (fraud_model.extra_training_examples).
+hand-written examples + 400 real UCI SMS + the bank-notification,
+Kazakhstan-schemes and family-messages files
+(fraud_model.extra_training_examples).
 
 Writes:
   android/app/src/main/assets/char_model.tsv   the model
@@ -140,7 +141,7 @@ def write_model(pipe, path: Path) -> dict:
 
 def main():
     df = fe.load_dataset()
-    real = fm.extra_training_examples()  # real SMS + bank notifications + KZ schemes
+    real = fm.extra_training_examples()  # real SMS + bank notifications + KZ schemes + family
     hold = fm.load_real_holdout()
     y = df["label"].to_numpy()
     groups = fm.template_groups(df["text"].tolist())

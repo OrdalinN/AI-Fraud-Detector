@@ -2,12 +2,12 @@
   "warnings": {
     "genuine": {
       "total": 58,
-      "model_flags": 45,
+      "model_flags": 47,
       "note_shown": 54
     },
     "lookalike_scams": {
       "total": 58,
-      "model_flags": 55,
+      "model_flags": 56,
       "note_shown": 49
     },
     "by_language": {
@@ -31,14 +31,14 @@
         },
         "lookalike_scams": {
           "total": 11,
-          "model_flags": 10,
+          "model_flags": 11,
           "note_shown": 10
         }
       },
       "ru": {
         "genuine": {
           "total": 40,
-          "model_flags": 29,
+          "model_flags": 31,
           "note_shown": 38
         },
         "lookalike_scams": {
@@ -84,6 +84,12 @@
       "scams": 30,
       "scams_with_note": 0,
       "safe": 31,
+      "safe_with_note": 0
+    },
+    "family_train": {
+      "scams": 177,
+      "scams_with_note": 0,
+      "safe": 230,
       "safe_with_note": 0
     },
     "news_kz": {

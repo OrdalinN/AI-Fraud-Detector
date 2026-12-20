@@ -52,6 +52,7 @@ def labelled_sets() -> dict:
         "bank_test": list(zip(bank["text"], bank["label"])),
         "kz_schemes_train": fm.load_kz_schemes(),
         "kz_schemes_test": list(zip(schemes["text"], schemes["label"])),
+        "family_train": fm.load_family_messages(),
         "news_kz": list(zip(news["text"], news["label"])),
         "uci_holdout": list(zip(hold["text"], hold["label"].astype(int))),
     }
