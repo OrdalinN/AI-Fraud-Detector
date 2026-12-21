@@ -2,7 +2,7 @@
 // line-by-line the same as fraud_logic.py on the site.
 //
 // extractFeatures() is the feature vector the site's LR/RF/GB models read;
-// tests/ensemble.test.js checks it against Python on ~4,500 texts, so
+// tests/ensemble.test.js checks it against Python on 5,000+ texts, so
 // ensemble.js (the site's full model) gets exactly the site's inputs.
 // heuristicBaseScore()/lrScore() below are only the fallback for the
 // unlikely case that ensemble_model.json cannot be loaded.

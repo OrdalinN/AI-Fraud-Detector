@@ -14,7 +14,7 @@
 // Every number comes from ensemble_model.json, written by
 // scripts/export_extension_model.py from the model the site trains.
 // tests/ensemble.test.js checks every score against scikit-learn on
-// ~4,500 texts (difference < 1e-6), so the site and the extension give the
+// 5,000+ texts (difference < 1e-6), so the site and the extension give the
 // same probability for the same text.
 //
 // The rule features themselves are computed by detector.js

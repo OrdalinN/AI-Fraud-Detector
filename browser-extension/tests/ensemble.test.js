@@ -1,7 +1,7 @@
 // The extension must give the SAME result as the website for the same text.
 // ensemble_golden.json holds what the site's Python code computes
 // (scripts/export_extension_model.py): the 25 rule features, every model's
-// probability, the final probability and the percentage text, on ~4,500
+// probability, the final probability and the percentage text, on 5,000+
 // texts - the whole training set, real SMS, disguised scams and texts where
 // Python and JavaScript string handling differ.
 const test = require("node:test");
