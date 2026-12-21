@@ -353,10 +353,11 @@ def _stack_matrix(scores: dict) -> np.ndarray:
 
 def prepare_texts(texts) -> list:
     """What the text models (TF-IDF, char n-grams) read: the message with
-    disguises undone (text_normalize.py), same in training and checking."""
-    if not fraud_logic.NORMALIZE_INPUT:
+    disguises undone (text_normalize.py) and Latin-letter Russian/Kazakh
+    back in Cyrillic (translit.py), same in training and checking."""
+    if not (fraud_logic.NORMALIZE_INPUT or fraud_logic.TRANSLIT_INPUT):
         return list(texts)
-    return [normalize_text(t) for t in texts]
+    return [fraud_logic.prepare_text(t) for t in texts]
 
 
 class BaseModels:

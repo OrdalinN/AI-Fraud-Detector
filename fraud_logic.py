@@ -10,11 +10,24 @@ import html
 import re
 
 from text_normalize import normalize_text
+from translit import detransliterate
 
 # Undo disguises ("к0д", "зaблoкирoвана" with Latin letters, "к о д ы") before
 # counting keywords. Switched off only by scripts/eval_obfuscation.py to
 # measure what the step is worth.
 NORMALIZE_INPUT = True
+# Russian or Kazakh written in Latin letters ("Vasha karta zablokirovana",
+# "Sizdiñ kartañız buğattaldı") is turned back into Cyrillic after that
+# (translit.py). No training message is converted, so the trained models are
+# the same either way; switched off only by scripts/eval_latin_script.py.
+TRANSLIT_INPUT = True
+
+
+def prepare_text(text):
+    """What the rule features and the text models read: the message with
+    disguises undone and Latin-letter Russian/Kazakh back in Cyrillic."""
+    t = normalize_text(text) if NORMALIZE_INPUT else ("" if text is None else str(text))
+    return detransliterate(t) if TRANSLIT_INPUT else t
 
 # =========================
 # WORD / DOMAIN LISTS
@@ -305,7 +318,7 @@ def extract_features(text):
     # Everything is counted in the de-disguised text EXCEPT links and
     # domains, which are read from the ORIGINAL text, so a look-alike domain
     # ("kаspi.kz" with a Cyrillic "а") still raises the homoglyph flag.
-    norm = normalize_text(text) if NORMALIZE_INPUT else text
+    norm = prepare_text(text)
     norm_lower = norm.lower()
     urls = extract_urls(text_lower)
     bare_domains = extract_bare_domains(text_lower, urls)
