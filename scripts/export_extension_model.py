@@ -69,7 +69,28 @@ TRICKY = [
     "a a a a a a a bb", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa b",
     # tokens TF-IDF must split the same way (\\w\\w+ in Python's sense)
     "snake_case_word x_y 12_34 a1 ٣٤ ²³ éé ⅫⅫ 𝐀𝐁 ok!ok?ok", "don't stop-it e-mail co-op",
+    # Russian / Kazakh in Latin letters (translit.py turns them into Cyrillic)
+    "Vasha karta zablokirovana! Srochno soobshchite kod iz SMS: kaspi-help.xyz",
+    "VASHA KARTA ZABLOKIROVANA, SROCHNO PEREZVONITE", "Mama, privet! Ya segodnya zaderzhus', kupi khleb",
+    "Sizdiñ kartañız buğattaldı. Kodtı eşkimge aytpañız!", "Sizdin kartanyz bugattaldy, kodty aitpanyz",
+    "Ваша karta zablokirovana, срочно soobshchite kod", "Den’gi perevedite segodnya, etot kod ne govorite",
 ]
+
+
+def _latin_copies(texts):
+    """Latin-script copies of every 25th Cyrillic training message in the
+    six spellings of scripts/translit_copies.py: the extension must read
+    them exactly like the site (rule features and every model)."""
+    spec = importlib.util.spec_from_file_location("translit_copies", ROOT / "scripts" / "translit_copies.py")
+    tc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tc)
+    out = []
+    for i, t in enumerate(texts[::25]):
+        if sum(1 for c in t if 0x400 <= ord(c) <= 0x52F) * 2 < len(t):
+            continue
+        kz = any(c in "әғқңөұүһі" for c in t.lower())
+        out += [tc.transliterate(t, c, kz, seed=i) for c in tc.conventions_for("kz" if kz else "ru")]
+    return out
 
 
 PCT_PROBES = [0.0, 0.0025, 0.0075, 0.0125, 0.5, 0.50125, 0.12345, 0.87349999, 0.8735, 0.99875,
@@ -113,7 +134,8 @@ def main():
     for k, i in enumerate(rng.choice(len(scams), 150, replace=False)):
         name = list(attacks)[1 + k % (len(attacks) - 1)]
         disguised.append(attacks[name](scams[i]))
-    golden_texts = TRICKY + texts + hold + disguised
+    latin = _latin_copies(texts)
+    golden_texts = TRICKY + texts + hold + disguised + latin
 
     feats = fm.featurise(golden_texts)
     s = model.score(golden_texts, feats)
@@ -133,7 +155,7 @@ def main():
 
     # the site re-checks the probe's scores at every start (the disguised
     # and tricky texts exercise the text clean-up and the rule features)
-    probe = TRICKY + disguised + texts[::20] + hold[::20]
+    probe = TRICKY + disguised + latin[::4] + texts[::20] + hold[::20]
     site_path = fm.save_site_model(model, metrics, eval_report, fp, probe)
     print(f"{site_path.relative_to(ROOT)}: {site_path.stat().st_size:,} bytes, {len(probe)} probe texts, "
           f"jury test {metrics[fm.MODEL_DISPLAY_NAMES['final']]}%")
