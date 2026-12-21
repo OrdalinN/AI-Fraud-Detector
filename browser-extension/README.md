@@ -51,7 +51,7 @@ boundaries and rounding).
 
 How we know they are the same:
 
-- `tests/ensemble.test.js` — on ~4,500 texts (the whole training set, real
+- `tests/ensemble.test.js` — on 5,000+ texts (the whole training set, real
   SMS, disguised scams, tricky Unicode) every feature is identical to
   Python, every model's probability and the final one differ from
   scikit-learn by < 10⁻⁹, and the shown percentage is the same text;

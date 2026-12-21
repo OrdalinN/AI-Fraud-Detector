@@ -124,6 +124,8 @@ SCHEMES_TRAIN_PATH = Path(__file__).resolve().parent / "data" / "schemes" / "kz_
 SCHEMES_TEST_PATH = Path(__file__).resolve().parent / "data" / "schemes" / "kz_schemes_test.csv"
 FAMILY_TRAIN_PATH = Path(__file__).resolve().parent / "data" / "family" / "family_train.csv"
 FAMILY_TEST_PATH = Path(__file__).resolve().parent / "data" / "family" / "family_test.csv"
+REMOTE_ACCESS_TRAIN_PATH = Path(__file__).resolve().parent / "data" / "schemes" / "remote_access_train.csv"
+REMOTE_ACCESS_TEST_PATH = Path(__file__).resolve().parent / "data" / "schemes" / "remote_access_test.csv"
 REAL_TRAIN_N_HAM = 300
 REAL_TRAIN_N_SPAM = 100
 
@@ -254,12 +256,28 @@ def load_family_messages(path: Path = FAMILY_TRAIN_PATH) -> list[list]:
     return [[t, int(label)] for t, label in zip(df["text"], df["label"])]
 
 
+def load_remote_access(path: Path = REMOTE_ACCESS_TRAIN_PATH) -> list[list]:
+    """Two Kazakhstan schemes the other files had no examples of (FRAUD): a
+    fake bank, eGov or courier "specialist" asking to install AnyDesk /
+    RustDesk / TeamViewer or to share the screen, and renting out or selling
+    a bank card ("drops"); and genuine messages with the same words (SAFE:
+    screen sharing at work and school, family help with a phone, IT staff,
+    rent ads, salary to a card), from scripts/make_remote_access_messages.py.
+    NOT used in training: with it the model caught fewer scam messages
+    quoted in Kazakhstan news (reports/remote_access/REPORT_RU.md); kept for
+    scripts/eval_remote_access.py. Returns [] if the file is missing."""
+    if not Path(path).exists():
+        return []
+    df = pd.read_csv(path, dtype={"text": str}).dropna(subset=["text", "label"])
+    return [[t, int(label)] for t, label in zip(df["text"], df["label"])]
+
+
 def extra_training_examples() -> list[list]:
     """Everything added to app.py's hand-written `data` for training: the
     real-SMS sample + the bank-notification file + the Kazakhstan-schemes
     file + the family-messages file. app.py and both export scripts use
     this one function, so the site, the extension and Android train on the
-    same messages."""
+    same messages. The remote-access file is NOT here (load_remote_access)."""
     return load_real_training_sample() + load_bank_notifications() + load_kz_schemes() + load_family_messages()
 
 
@@ -278,6 +296,13 @@ def load_kz_schemes_test(path: Path = SCHEMES_TEST_PATH) -> pd.DataFrame:
 def load_family_test(path: Path = FAMILY_TEST_PATH) -> pd.DataFrame:
     """Hand-written family messages and relative-in-trouble scams in wording
     that is NOT in the family templates; used only for evaluation."""
+    return pd.read_csv(path, dtype={"text": str}).dropna(subset=["text", "label"])
+
+
+def load_remote_access_test(path: Path = REMOTE_ACCESS_TEST_PATH) -> pd.DataFrame:
+    """Hand-written remote-access, screen-sharing and card-rental scams, one
+    ad quoted by the Astana police, and genuine look-alikes, in wording that
+    is NOT in the templates; used only for evaluation."""
     return pd.read_csv(path, dtype={"text": str}).dropna(subset=["text", "label"])
 
 
