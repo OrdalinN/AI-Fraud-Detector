@@ -27,6 +27,8 @@
     || (typeof require === "function" ? require("./scorer.js").CharScorer : null);
   const normalizeText = root.normalizeText
     || (typeof require === "function" ? require("./normalize.js").normalizeText : null);
+  const detransliterate = root.detransliterate
+    || (typeof require === "function" ? require("./normalize.js").detransliterate : null);
 
   const FORMAT = "fraud_ensemble_v1";
   // Python's regex \w for str patterns: letters, numbers, underscore.
@@ -112,11 +114,19 @@
       return new EnsembleScorer(typeof json === "string" ? JSON.parse(json) : json);
     }
 
+    // What the text models read: the message with disguises undone and
+    // Latin-letter Russian/Kazakh back in Cyrillic, as fraud_model.prepare_texts.
     prepare(text) {
-      const t = String(text == null ? "" : text);
-      if (!this.m.normalize) return t;
-      if (!normalizeText) throw new Error("normalize.js not loaded");
-      return normalizeText(t);
+      let t = String(text == null ? "" : text);
+      if (this.m.normalize) {
+        if (!normalizeText) throw new Error("normalize.js not loaded");
+        t = normalizeText(t);
+      }
+      if (this.m.translit) {
+        if (!detransliterate) throw new Error("normalize.js not loaded");
+        t = detransliterate(t);
+      }
+      return t;
     }
 
     vector(f) {

@@ -498,7 +498,8 @@ def export_ensemble(model: FraudEnsemble, fingerprint: str) -> dict:
     """Every number FraudEnsemble.score() uses, as plain JSON."""
     m = model.base.models
     out = {"format": EXPORT_FORMAT, "training_fingerprint": fingerprint,
-           "normalize": bool(fraud_logic.NORMALIZE_INPUT), "features": list(model.base.columns_)}
+           "normalize": bool(fraud_logic.NORMALIZE_INPUT), "translit": bool(fraud_logic.TRANSLIT_INPUT),
+           "features": list(model.base.columns_)}
 
     sc, lr = m["lr"].named_steps["scaler"], m["lr"].named_steps["clf"]
     out["lr"] = {"mean": sc.mean_.tolist(), "scale": sc.scale_.tolist(),

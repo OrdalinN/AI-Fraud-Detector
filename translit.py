@@ -211,10 +211,13 @@ def _replace_greedy(s: str, steps) -> str:
     return "".join(out)
 
 
+_KZ_APOS_KEY = [("s'", "S"), ("c'", "C")]  # 2017-18 Kazakh Latin: s' = ш, c' = ч
+
+
 def latin_key(word: str, lang: str) -> str:
     w = word.lower()
-    if lang == "kz":  # 2017-18 Kazakh Latin: s' = ш, c' = ч
-        w = _replace_greedy(w, [("s'", "S"), ("c'", "C")])
+    if lang == "kz":
+        w = _replace_greedy(w, _KZ_APOS_KEY)
     w = "".join("" if c in APOSTROPHES else _LAT_FOLD.get(c, c) for c in w)
     return _post_key(_replace_greedy(w, _KEY_STEPS[lang]))
 

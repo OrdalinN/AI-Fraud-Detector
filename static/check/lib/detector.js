@@ -16,6 +16,12 @@ const normalizeForRules = (typeof self !== "undefined" && self.normalizeText)
   || (typeof require === "function" ? require("./normalize.js").normalizeText : (t) => t);
 const isDisguisedText = (typeof self !== "undefined" && self.isDisguised)
   || (typeof require === "function" ? require("./normalize.js").isDisguised : () => false);
+// Russian or Kazakh written in Latin letters back in Cyrillic, after the
+// clean-up above - same step as the web app (translit.py,
+// fraud_logic.prepare_text). The rule features, the code-SMS check and the
+// warning check all read the converted text, as on the site.
+const detransliterate = (typeof self !== "undefined" && self.detransliterate)
+  || (typeof require === "function" ? require("./normalize.js").detransliterate : (t) => t);
 
 const WORD_LISTS = {
   urgent: [
@@ -314,7 +320,7 @@ function extractFeatures(text) {
   // Everything is counted in the de-disguised text EXCEPT links/domains,
   // which come from the original, so "kаspi.kz" with a Cyrillic "а" is
   // still flagged as a look-alike domain.
-  const norm = normalizeForRules(text);
+  const norm = detransliterate(normalizeForRules(text));
   const normLower = norm.toLowerCase();
   const urls = extractUrls(textLower);
   const bareDomains = extractBareDomains(textLower, urls);
@@ -521,7 +527,7 @@ function codeMessageIsPlain(text) {
 }
 
 function isCodeNotification(text) {
-  const t = normalizeForRules(String(text == null ? "" : text));
+  const t = detransliterate(normalizeForRules(String(text == null ? "" : text)));
   return CODE_WORD.test(t) && CODE_DIGITS.test(t) && CODE_DO_NOT_SHARE.test(t)
     && !CODE_REQUEST.test(t) && !CODE_EXCEPTION.test(t) && codeMessageIsPlain(t);
 }
@@ -536,7 +542,7 @@ const WARN_MARKER = /мошенни|алаяқ|аферист|предупреж
 const WARN_ADVICE = /никогда\s+не|никому\s+не|не\s+(звонит|звоним|звонят|просит|просим|просят|запрашива|требу)|не\s+(сообщайте|передавайте|называйте|диктуйте|переводите|переходите|открывайте|устанавливайте|отправляйте|перечисляйте|оформляйте|давайте|верьте|оплачивайте|вводите|скачивайте|делитесь|сканируйте|отвечайте)|ешқашан|айтпаңыз|бермеңіз|аудармаңыз|ашпаңыз|өтпеңіз|орнатпаңыз|жібермеңіз|бөліспеңіз|сенбеңіз|(never|do not|don'?t)\s+(share|give|tell|send|click|transfer|open|install|ask|pay)/u;
 
 function hasWarningLanguage(text) {
-  const t = normalizeForRules(String(text == null ? "" : text)).toLowerCase().replace(/ё/g, "е");
+  const t = detransliterate(normalizeForRules(String(text == null ? "" : text))).toLowerCase().replace(/ё/g, "е");
   return WARN_MARKER.test(t) && WARN_ADVICE.test(t);
 }
 

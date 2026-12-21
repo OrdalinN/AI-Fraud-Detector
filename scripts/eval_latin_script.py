@@ -20,7 +20,7 @@ is trained once and scores the messages both ways.
    42 and the 5 other seeds.
 
 Writes reports/latin_script/results.json.
-Run:  python scripts/eval_latin_script.py      (about 10 minutes)
+Run:  python scripts/eval_latin_script.py      (about 30 minutes on 4 CPUs)
 """
 from __future__ import annotations
 

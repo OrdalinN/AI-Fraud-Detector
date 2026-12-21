@@ -104,6 +104,10 @@ text_normalize.py             Undoes disguises ("к0д", Latin look-alike letter
                                invisible/fullwidth characters) before any model reads a message.
                                Ported line by line to Android (TextNormalizer.kt) and the
                                extension (normalize.js); all three checked on one golden file.
+translit.py                   Russian/Kazakh written in Latin letters ("Vasha karta zablokirovana",
+                               Kazakh 2021 Latin) -> Cyrillic, after text_normalize and before the
+                               rules and models; English is never converted. Same step in the
+                               extension and the phone page (normalize.js, golden-file checked).
 mistakes.py                   One CSV format for "the model was wrong" reports (site, extension,
                                Android) = the team's real-message template.
 fraud_logic.py                Pure detection logic (no Streamlit dependency) — feature
@@ -121,6 +125,9 @@ deep_analysis.py              Optional Claude second opinion: injection-hardened
 scripts/run_jury_evaluation.py  Reproduces every number in reports/jury_evaluation/.
 scripts/prepare_external_data.py  Splits the real UCI SMS corpus into train sample / holdout.
 scripts/eval_obfuscation.py   Disguised scams before/after normalization -> reports/obfuscation/.
+scripts/eval_latin_script.py  Latin-letter copies of the test sets, with/without translit.py
+                               -> reports/latin_script/ (copies: scripts/translit_copies.py).
+scripts/eval_calibration.py   Is the risk percentage honest (nested CV)? -> reports/calibration/.
 scripts/import_mistakes.py    Merges testers' "this is a mistake" CSV exports for evaluation.
 scripts/make_user_study.py    Printable user-study sheets with the model's real verdicts.
 scripts/analyze_user_study.py Result of the user study -> reports/user_study/.
@@ -262,12 +269,19 @@ Scammers write "к0д", mix Latin look-alike letters into Russian words ("зaб�
 
 On the jury's test split, scam messages disguised by a program ([`scripts/eval_obfuscation.py`](scripts/eval_obfuscation.py), [report](reports/obfuscation/REPORT_RU.md)): Latin look-alikes 73% → 93% caught, invisible characters 81% → 93%, spelled-out words 83% → 93%, fullwidth characters 46% → 93%, all together 68% → 93%; accuracy and false alarms on ordinary messages unchanged. Digits for letters other than 0 ("3" for "з") are deliberately not undone (it would break real numbers) and remain a gap.
 
+## Russian and Kazakh written in Latin letters
+
+People often write Russian and Kazakh in Latin letters: an SMS in Latin letters holds 160 characters instead of 70, Kazakh is moving to a Latin alphabet (2021 version), and some phones have no Cyrillic keyboard. The models learned from Cyrillic and English text only, so "Vasha karta zablokirovana, srochno soobshchite kod" read to them almost like an unknown language. [`translit.py`](translit.py) turns such a message back into Cyrillic before the rules and the models read it. It converts only when the message's Latin words are mostly common Russian or Kazakh words. English messages, links, @names and brand names (Kaspi, WhatsApp…) stay as they are. No training message is converted, so the trained models are the same as before; the extension and the phone page run the same step (`normalize.js`, checked against Python on 3,717 texts). The Android app does not have it yet.
+
+Tested on mechanical Latin-letter copies of the test sets (six spellings; two of them were never used while the step was built; [`scripts/eval_latin_script.py`](scripts/eval_latin_script.py), [report](reports/latin_script/REPORT_RU.md)): scam copies caught 45% → 90% (273 → 547 of 606; the same messages in Cyrillic: 94%); average over 5 other model seeds 44% → 90%. In the two spellings never used during development: 32% → 89%. False alarms on genuine copies went from 1.3% to 4.3% (Cyrillic originals: 3.8%), because the old system barely read Latin-letter text at all. The one-time-code check and the warning note read the converted text too, so a bank's code SMS in Latin letters is recognised like the Cyrillic one. On every original test set, results are unchanged and no message was converted, including the 2,574 real English SMS. The copies are made by our program from team-written messages, so real Latin-letter messages may be harder.
+
 ## Learning from mistakes and the user study
 
 - **"This is a mistake"** on the site, in the extension (popup and the in-page panel) and in the Android app. Reports stay on the user's device and are exported as CSV in the team's real-message format, so testers' files go straight into `python scripts/import_mistakes.py` and `python scripts/run_jury_evaluation.py --real data/real/collected_mistakes.csv` — see [`data/real/README.md`](data/real/README.md).
 - **User study kit** ([`docs/user_study/`](docs/user_study/README.md)): does the system help *people* spot scams? 20 new messages, printable sheets with and without the system's real hint (including its 4 mistakes on these messages, to measure over-reliance), counterbalanced A/B design, and an analysis script with a paired test.
 - **Federated learning simulation** ([`scripts/eval_federated.py`](scripts/eval_federated.py), [report](reports/federated/REPORT_RU.md)): 3 simulated banks train the character n-gram model together with FedAvg and share only weights, never messages. When each bank sees only its own scam families, a bank alone reaches 84.1% accuracy and catches 62.2% of scam types it never saw; federated: 93.0% and 90.8%, the same as pooling all data (92.9% / 90.6%).
 - **An idea tested and not shipped:** judging the last 3 messages from one sender together catches more scams split into pieces, but adds false alarms and misses scams that follow ordinary messages — [report](reports/conversation_window/REPORT_RU.md).
+- **Is the risk percentage honest?** Measured with nested cross-validation on the training messages (the whole system retrained in each fold): calibration error about 1.3 points. A "temperature" correction made it no better on held-out folds or on the jury test, so it was not shipped — [report](reports/calibration/REPORT_RU.md).
 
 ## Limitations & disclaimer
 

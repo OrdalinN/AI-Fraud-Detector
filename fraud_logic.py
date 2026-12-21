@@ -725,7 +725,7 @@ def is_code_notification(text):
     phone number, no outside link, at most 200 characters."""
     if not text:
         return False
-    normalized = normalize_text(text) if NORMALIZE_INPUT else text
+    normalized = prepare_text(text)  # cleaned, and Latin-letter Russian/Kazakh back in Cyrillic
     return bool(
         _CODE_WORD.search(normalized)
         and _CODE_DIGITS.search(normalized)
@@ -776,5 +776,5 @@ def has_warning_language(text):
     note, never changes the score."""
     if not text:
         return False
-    t = (normalize_text(text) if NORMALIZE_INPUT else str(text)).lower().replace("ё", "е")
+    t = prepare_text(text).lower().replace("ё", "е")
     return bool(_WARN_MARKER.search(t) and _WARN_ADVICE.search(t))
