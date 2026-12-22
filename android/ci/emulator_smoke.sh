@@ -112,20 +112,21 @@ SETTINGS=com.android.settings
 # Tap what says $2 on a screen of the app $1. A new screen can take seconds to
 # open, and then the thing may be further down.
 tap() {
+  local app=$1 try x1 y1 x2 y2
   at=$2
-  local try xy
   for try in 1 2 3 4 5 6 7; do
     sleep 1
+    adb shell rm -f /sdcard/ui.xml # a failed dump must not leave the old screen
     adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-    xy=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -F "package=\"$1\"" |
-      grep -iE "(text|content-desc)=\"$2\"" | head -1 |
+    read -r x1 y1 x2 y2 < <(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -F "package=\"$app\"" |
+      grep -iE "(text|content-desc)=\"$at\"" | head -1 |
       grep -oE 'bounds="[^"]*"' | grep -oE '[0-9]+' | tr '\n' ' ')
-    if [ -n "$xy" ]; then
-      set -- $xy
-      adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
+    if [ -n "$y2" ] && [ $(((y1 + y2) / 2)) -lt 590 ]; then # lower is the navigation bar
+      echo "tap '$at'"
+      adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
       return 0
     fi
-    [ $try -ge 3 ] && adb shell input swipe 160 450 160 200
+    if [ -n "$y2" ] || [ $try -ge 3 ]; then adb shell input swipe 160 450 160 200; fi
   done
   return 1
 }
@@ -136,14 +137,17 @@ turn_access_on() {
   tap $APP "Allow notification access" && tap $SETTINGS "AI Fraud Detector" && tap $SETTINGS "Allow notification access"
 }
 screenshot() { sleep 1; adb exec-out screencap -p > "$OUT/$1.png"; }
+has_access() { adb shell settings get secure enabled_notification_listeners | grep -q "$PKG/"; }
 
 adb shell cmd notification disallow_listener $PKG/$PKG.NotificationWatcher
+for i in $(seq 1 20); do has_access || break; sleep 1; done # Android saves it a bit later
 adb shell appops set $PKG ACCESS_RESTRICTED_SETTINGS deny # as after an install from a file
 turn_access_on && tap $SETTINGS "OK" && # the phone has refused: "Restricted setting"
   our_screen && screenshot 3_restricted_hint &&
   tap $APP "App info" && tap $SETTINGS "More options" && screenshot 4_allow_restricted_settings &&
-  tap $SETTINGS "Allow restricted settings" && turn_access_on && tap $SETTINGS "Allow" && sleep 2
-if adb shell settings get secure enabled_notification_listeners | grep -q "$PKG/"; then
+  tap $SETTINGS "Allow restricted settings" && turn_access_on && tap $SETTINGS "Allow" &&
+  for i in $(seq 1 10); do has_access && break; sleep 1; done
+if has_access; then
   echo "::notice title=emulator::the hint for an APK installed from a file works: refused -> App info -> Allow restricted settings -> access is on"
 else
   seen=$(adb shell cat /sdcard/ui.xml | grep -oE '(text|content-desc)="[^"]+"' | cut -d'"' -f2 | tr '\n' '|' | cut -c1-400)
