@@ -5,6 +5,9 @@
     <string name="status_on">✅ Защита включена</string>
     <string name="status_off">❌ Нужен доступ к уведомлениям</string>
     <string name="btn_grant_access">Разрешить доступ к уведомлениям</string>
+    <!-- Quoted names: Android's own, from its Settings app (Android 13–15). -->
+    <string name="restricted_hint">Телефон пишет «Настройки с ограниченным доступом»? Так Android защищает от приложений не из магазина. Откройте сведения о приложении, нажмите ⋮ справа вверху, затем «Разрешить доступ к настройкам», и включите доступ ещё раз.\n\n⚠️ Никогда не делайте этого по просьбе незнакомого человека: так мошенники получают доступ к телефону.</string>
+    <string name="btn_app_info">Сведения о приложении</string>
     <string name="status_notif_blocked">Приложению запрещено показывать уведомления — предупреждения не будут видны.</string>
     <string name="btn_allow_notifications">Разрешить уведомления</string>
     <string name="battery_title">Чтобы телефон не отключал проверку в фоне, разрешите приложению работать без ограничений батареи.</string>

@@ -3,6 +3,7 @@
 # install the APK, grant notification access, check that the app runs its
 # full model there (not the light fallback of Scorer.kt), send a scam SMS in
 # Russian and one in Latin letters and check that our app warns about both.
+# Then get the notification access the way people who install from a file do.
 set -u
 APK=${1:-AI-Fraud-Detector.apk}
 PKG=kz.aifrauddetector
@@ -75,9 +76,10 @@ grep -E "FraudWatcher" "$OUT/logcat.txt" | head -5 | sed 's/^/::warning title=wa
 case "$model" in
   "model: full"*) echo "::notice title=emulator::$model"
      # A message that arrives while the model loads waits for it. It took 11 s
-     # when the app read the model as JSON (now ModelFile.kt).
+     # when the app read the model as JSON (now ModelFile.kt), 2.7 s in a
+     # debug build and 0.2 s in a release one.
      ms=$(echo "$model" | grep -oE "[0-9]+ ms" | grep -oE "[0-9]+")
-     if [ "${ms:-0}" -gt 3000 ]; then echo "::warning title=emulator::the model took $ms ms to load"; fi ;;
+     if [ "${ms:-0}" -gt 1000 ]; then echo "::warning title=emulator::the model took $ms ms to load"; fi ;;
   *) echo "::error title=emulator::the app does not run its full model: ${model:-no log line}"
      grep -A8 "Scorer *:" "$OUT/logcat.txt" | head -12 | sed 's/^/::error title=model log::/'
      exit 1 ;;
@@ -98,3 +100,52 @@ if [ "$ours" -lt 2 ]; then
   echo "::warning title=emulator::the emulator did not show the SMS in Latin letters - that step was not checked here"
 fi
 echo "::notice title=emulator::end-to-end OK: scam SMS -> fraud warning ($ours warnings)"
+
+# --- For people who install the APK from a file ---
+# Android 13+ refuses such an app the notification access until they allow it
+# in the app info; the hint on our main screen (restricted_hint) says how.
+# Follow that hint here, tapping by the words on the screen. Getting lost is
+# only a warning: most of these words are Android's, not ours.
+APP=$PKG
+SETTINGS=com.android.settings
+
+# Tap what says $2 on a screen of the app $1. A new screen can take seconds to
+# open, and then the thing may be further down.
+tap() {
+  at=$2
+  local try xy
+  for try in 1 2 3 4 5 6 7; do
+    sleep 1
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    xy=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -F "package=\"$1\"" |
+      grep -iE "(text|content-desc)=\"$2\"" | head -1 |
+      grep -oE 'bounds="[^"]*"' | grep -oE '[0-9]+' | tr '\n' ' ')
+    if [ -n "$xy" ]; then
+      set -- $xy
+      adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
+      return 0
+    fi
+    [ $try -ge 3 ] && adb shell input swipe 160 450 160 200
+  done
+  return 1
+}
+# clear-top closes Android's settings, which open on top of our screen
+our_screen() { adb shell am start -W --activity-clear-top -n $PKG/.MainActivity > /dev/null; }
+turn_access_on() {
+  our_screen
+  tap $APP "Allow notification access" && tap $SETTINGS "AI Fraud Detector" && tap $SETTINGS "Allow notification access"
+}
+screenshot() { sleep 1; adb exec-out screencap -p > "$OUT/$1.png"; }
+
+adb shell cmd notification disallow_listener $PKG/$PKG.NotificationWatcher
+adb shell appops set $PKG ACCESS_RESTRICTED_SETTINGS deny # as after an install from a file
+turn_access_on && tap $SETTINGS "OK" && # the phone has refused: "Restricted setting"
+  our_screen && screenshot 3_restricted_hint &&
+  tap $APP "App info" && tap $SETTINGS "More options" && screenshot 4_allow_restricted_settings &&
+  tap $SETTINGS "Allow restricted settings" && turn_access_on && tap $SETTINGS "Allow" && sleep 2
+if adb shell settings get secure enabled_notification_listeners | grep -q "$PKG/"; then
+  echo "::notice title=emulator::the hint for an APK installed from a file works: refused -> App info -> Allow restricted settings -> access is on"
+else
+  seen=$(adb shell cat /sdcard/ui.xml | grep -oE '(text|content-desc)="[^"]+"' | cut -d'"' -f2 | tr '\n' '|' | cut -c1-400)
+  echo "::warning title=emulator::the hint for an APK installed from a file: got lost at '$at'; on the screen: $seen"
+fi

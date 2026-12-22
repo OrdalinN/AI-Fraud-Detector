@@ -120,5 +120,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -la emulator-out || exit 0
-          gh release upload android-latest emulator-out/1_main_screen.png emulator-out/2_notifications.png \
+          gh release upload android-latest emulator-out/*.png \
             --repo "$GITHUB_REPOSITORY" --clobber || true

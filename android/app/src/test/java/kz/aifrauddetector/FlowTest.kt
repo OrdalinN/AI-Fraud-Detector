@@ -16,6 +16,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 
 /**
  * End-to-end on a simulated Android (Robolectric): a WhatsApp-style
@@ -180,6 +181,43 @@ class FlowTest {
         val button = findButton(activity.window.decorView, demo)
         button.performClick()
         assertEquals(1, warnings().size)
+    }
+
+    /** Android 13+ refuses notification access to an app installed from a file. */
+    private fun screenShowsTheRestrictedHint(accessOn: Boolean): Boolean {
+        android.provider.Settings.Secure.putString(ctx.contentResolver, "enabled_notification_listeners",
+            if (accessOn) android.content.ComponentName(ctx, NotificationWatcher::class.java).flattenToString() else "")
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val root = activity.window.decorView
+        val texts = views(root).filterIsInstance<android.widget.TextView>().map { it.text.toString() }
+        assertTrue(texts.contains(ctx.getString(if (accessOn) R.string.status_on else R.string.status_off)))
+        val shown = texts.contains(ctx.getString(R.string.restricted_hint))
+        assertEquals(shown, texts.contains(ctx.getString(R.string.btn_app_info)))
+        if (shown) {
+            findButton(root, ctx.getString(R.string.btn_app_info)).performClick()
+            val opened = shadowOf(activity).nextStartedActivity
+            assertEquals(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, opened.action)
+            assertEquals("package:" + ctx.packageName, opened.dataString)
+        }
+        return shown
+    }
+
+    @Test
+    fun restrictedHintIsShownUntilAccessIsOn() {
+        assertTrue(screenShowsTheRestrictedHint(accessOn = false))
+        assertTrue(!screenShowsTheRestrictedHint(accessOn = true))
+    }
+
+    @Test
+    fun olderAndroidGetsNoRestrictedHint() {
+        val version = android.os.Build.VERSION::class.java
+        val real = android.os.Build.VERSION.SDK_INT
+        ReflectionHelpers.setStaticField(version, "SDK_INT", 32) // Android 12
+        try {
+            assertTrue(!screenShowsTheRestrictedHint(accessOn = false))
+        } finally {
+            ReflectionHelpers.setStaticField(version, "SDK_INT", real)
+        }
     }
 
     @Test
