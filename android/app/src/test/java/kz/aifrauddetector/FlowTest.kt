@@ -220,6 +220,21 @@ class FlowTest {
         }
     }
 
+    /** A phone has a list of languages; the first one we have texts in must win. */
+    @Test
+    fun theAppSpeaksThePhonesFirstLanguage() {
+        fun checkButton(languages: String): String {
+            val conf = android.content.res.Configuration(ctx.resources.configuration)
+            conf.setLocales(android.os.LocaleList.forLanguageTags(languages))
+            return ctx.createConfigurationContext(conf).getString(R.string.btn_check)
+        }
+        for ((languages, want) in listOf(
+            "ru-RU" to "Проверить", "ru-RU,en-US" to "Проверить", "ru-KZ,kk-KZ,en-US" to "Проверить",
+            "kk-KZ" to "Тексеру", "kk-KZ,ru-KZ" to "Тексеру", "en-US,ru-RU" to "Check",
+            "uz-UZ,ru-RU,en-US" to "Проверить", "uz-UZ" to "Проверить", // no Uzbek texts
+        )) assertEquals(languages, want, checkButton(languages))
+    }
+
     @Test
     fun manualCheckShowsTheVerdictAndTheNotes() {
         val root = Robolectric.buildActivity(MainActivity::class.java).setup().get().window.decorView
