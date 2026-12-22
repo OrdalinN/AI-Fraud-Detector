@@ -131,8 +131,9 @@ look_for() {
   return 1
 }
 tap() { look_for "$1" "$2" && echo "tap '$2'" && adb shell input tap $x $y; }
-# clear-top closes Android's settings, which open on top of our screen
-our_screen() { adb shell am start -W --activity-clear-top -n $PKG/.MainActivity > /dev/null; }
+# clear-task closes Android's settings, which open on top of our screen, and
+# opens ours anew, from the top
+our_screen() { adb shell am start -W --activity-clear-task -n $PKG/.MainActivity > /dev/null; }
 screenshot() { sleep 1; adb exec-out screencap -p > "$OUT/$1.png"; }
 has_access() { adb shell settings get secure enabled_notification_listeners | grep -q "$PKG/"; }
 
