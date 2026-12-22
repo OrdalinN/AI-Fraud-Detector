@@ -107,7 +107,8 @@ text_normalize.py             Undoes disguises ("к0д", Latin look-alike letter
 translit.py                   Russian/Kazakh written in Latin letters ("Vasha karta zablokirovana",
                                Kazakh 2021 Latin) -> Cyrillic, after text_normalize and before the
                                rules and models; English is never converted. Same step in the
-                               extension and the phone page (normalize.js, golden-file checked).
+                               extension and the phone page (normalize.js) and in the Android app
+                               (Translit.kt), golden-file checked.
 mistakes.py                   One CSV format for "the model was wrong" reports (site, extension,
                                Android) = the team's real-message template.
 fraud_logic.py                Pure detection logic (no Streamlit dependency) — feature
@@ -128,6 +129,8 @@ scripts/eval_obfuscation.py   Disguised scams before/after normalization -> repo
 scripts/eval_latin_script.py  Latin-letter copies of the test sets, with/without translit.py
                                -> reports/latin_script/ (copies: scripts/translit_copies.py).
 scripts/eval_calibration.py   Is the risk percentage honest (nested CV)? -> reports/calibration/.
+scripts/build_android_model.py  The Android app's copy of the model, word lists and tables (--check).
+scripts/eval_android_model.py  The app before/after it runs the full model -> reports/android_model/.
 scripts/import_mistakes.py    Merges testers' "this is a mistake" CSV exports for evaluation.
 scripts/make_user_study.py    Printable user-study sheets with the model's real verdicts.
 scripts/analyze_user_study.py Result of the user study -> reports/user_study/.
@@ -154,7 +157,7 @@ static/
 
 browser-extension/            Standalone Chrome/Edge extension (Manifest V3)
   ensemble.js + ensemble_model.json  The website's model (6 models + stacker), run on the device
-  scorer.js                     Character n-gram model (one member; also the Android app's model)
+  scorer.js                     Character n-gram model (one member; also the Android app's fallback)
   content.js / content.css      Automatic checks + red label in WhatsApp Web, Telegram Web, Gmail
   detector.js                   Reasons, domain checks, rule-based fallback (port of fraud_logic.py)
   i18n.js                       KZ/RU/EN translations shared by the popup and background script
@@ -243,7 +246,7 @@ It still needs an internet connection to reach the server — installing it skip
 
 ## Android app (automatic check of incoming messages)
 
-[`android/`](android/README.md) is a small native Android app that reads incoming notifications from WhatsApp, Telegram, SMS and other messengers (NotificationListenerService), scores each new message **on the phone** with the character n-gram model exported by [`scripts/export_mobile_model.py`](scripts/export_mobile_model.py), and posts a "⚠️ Looks like fraud" warning. It has **no INTERNET permission**. CI runs unit tests (the Kotlin scorer matches scikit-learn to <1e-6 on 400 texts; Robolectric end-to-end tests of the notification flow), builds the APK, and on a real Android 14 emulator sends a scam SMS and checks a warning appears. Download the latest APK from the [`android-latest` release](https://github.com/Ordalinnn/AI-Fraud-Detector/releases/tag/android-latest). iOS doesn't allow apps to read other apps' notifications, so iPhone users use the Share-menu flow above.
+[`android/`](android/README.md) is a small native Android app that reads incoming notifications from WhatsApp, Telegram, SMS and other messengers (NotificationListenerService), scores each new message **on the phone** with the website's full model (all 6 models, the stacker, the rules and the Latin-letter step; [`scripts/build_android_model.py`](scripts/build_android_model.py) copies the data, the logic is Kotlin), and posts a "⚠️ Looks like fraud" warning. It has **no INTERNET permission**. Compared with the single character model the app ran before, at the default setting ([report](reports/android_model/REPORT_RU.md)): 8 false alarms instead of 28 on 2,242 real ordinary SMS, 123 instead of 119 of the jury test's 130 scams caught (false alarms there 7 instead of 6 of 152), and 91% instead of 28% of machine-made Latin-letter scam copies. If the full model can't be loaded on a phone, the app falls back to the lighter one ([`scripts/export_mobile_model.py`](scripts/export_mobile_model.py)). CI runs unit tests (every score of the Kotlin model matches scikit-learn to <1e-9 on 5,827 texts; Robolectric end-to-end tests of the notification flow), builds the APK, and on a real Android 14 emulator checks that the full model is the one running, sends two scam SMS (Cyrillic and Latin letters) and checks that warnings appear. Download the latest APK from the [`android-latest` release](https://github.com/Ordalinnn/AI-Fraud-Detector/releases/tag/android-latest). iOS doesn't allow apps to read other apps' notifications, so iPhone users use the Share-menu flow above.
 
 ## Browser extension
 
@@ -271,7 +274,7 @@ On the jury's test split, scam messages disguised by a program ([`scripts/eval_o
 
 ## Russian and Kazakh written in Latin letters
 
-People often write Russian and Kazakh in Latin letters: an SMS in Latin letters holds 160 characters instead of 70, Kazakh is moving to a Latin alphabet (2021 version), and some phones have no Cyrillic keyboard. The models learned from Cyrillic and English text only, so "Vasha karta zablokirovana, srochno soobshchite kod" read to them almost like an unknown language. [`translit.py`](translit.py) turns such a message back into Cyrillic before the rules and the models read it. It converts only when the message's Latin words are mostly common Russian or Kazakh words. English messages, links, @names and brand names (Kaspi, WhatsApp…) stay as they are. No training message is converted, so the trained models are the same as before; the extension and the phone page run the same step (`normalize.js`, checked against Python on 3,717 texts). The Android app does not have it yet.
+People often write Russian and Kazakh in Latin letters: an SMS in Latin letters holds 160 characters instead of 70, Kazakh is moving to a Latin alphabet (2021 version), and some phones have no Cyrillic keyboard. The models learned from Cyrillic and English text only, so "Vasha karta zablokirovana, srochno soobshchite kod" read to them almost like an unknown language. [`translit.py`](translit.py) turns such a message back into Cyrillic before the rules and the models read it. It converts only when the message's Latin words are mostly common Russian or Kazakh words. English messages, links, @names and brand names (Kaspi, WhatsApp…) stay as they are. No training message is converted, so the trained models are the same as before; the extension and the phone page run the same step (`normalize.js`), and so does the Android app (`Translit.kt`), all checked against Python on 3,717 texts.
 
 Tested on mechanical Latin-letter copies of the test sets (six spellings; two of them were never used while the step was built; [`scripts/eval_latin_script.py`](scripts/eval_latin_script.py), [report](reports/latin_script/REPORT_RU.md)): scam copies caught 45% → 90% (273 → 547 of 606; the same messages in Cyrillic: 94%); average over 5 other model seeds 44% → 90%. In the two spellings never used during development: 32% → 89%. False alarms on genuine copies went from 1.3% to 4.3% (Cyrillic originals: 3.8%), because the old system barely read Latin-letter text at all. The one-time-code check and the warning note read the converted text too, so a bank's code SMS in Latin letters is recognised like the Cyrillic one. On every original test set, results are unchanged and no message was converted, including the 2,574 real English SMS. The copies are made by our program from team-written messages, so real Latin-letter messages may be harder.
 
