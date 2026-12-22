@@ -20,7 +20,7 @@ adb exec-out screencap -p > "$OUT/1_main_screen.png"
 # The system binds the listener asynchronously after allow_listener; an SMS
 # that arrives before that is never seen (this made the check flaky).
 for i in $(seq 1 30); do
-  adb shell dumpsys notification | grep -A40 "Live notification listeners" | grep -q "$PKG" && break
+  adb shell dumpsys notification | sed -n '/Live notification listeners/,/Snoozed notification listeners/p' | grep -q "$PKG" && break
   sleep 1
 done
 
@@ -104,48 +104,79 @@ echo "::notice title=emulator::end-to-end OK: scam SMS -> fraud warning ($ours w
 # --- For people who install the APK from a file ---
 # Android 13+ refuses such an app the notification access until they allow it
 # in the app info; the hint on our main screen (restricted_hint) says how.
-# Follow that hint here, tapping by the words on the screen. Getting lost is
-# only a warning: most of these words are Android's, not ours.
-APP=$PKG
-SETTINGS=com.android.settings
+# Follow that hint in Russian and in Kazakh, tapping by the words on the
+# screen. The names it quotes must be the ones Android shows. Getting lost is
+# only a warning: a new Android can change its words.
+export LC_ALL=C.UTF-8 # grep -i must know Cyrillic: Android shows buttons in capitals
+# Android's own screens; since version 15 the refusal belongs to the second app
+ANDROID="com.android.settings|com.google.android.permissioncontroller"
 
-# Tap what says $2 on a screen of the app $1. A new screen can take seconds to
-# open, and then the thing may be further down.
-tap() {
+# Find where a screen of the app $1 says $2 (x, y). A new screen can take
+# seconds to open, and then the thing may be further down.
+look_for() {
+  local app=$1 try x1 y1 x2 y2
   at=$2
-  local try xy
   for try in 1 2 3 4 5 6 7; do
     sleep 1
+    adb shell rm -f /sdcard/ui.xml # a failed dump must not leave the old screen
     adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-    xy=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -F "package=\"$1\"" |
-      grep -iE "(text|content-desc)=\"$2\"" | head -1 |
+    read -r x1 y1 x2 y2 < <(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -E "package=\"($app)\"" |
+      grep -iE "(text|content-desc)=\"($at)\"" | head -1 |
       grep -oE 'bounds="[^"]*"' | grep -oE '[0-9]+' | tr '\n' ' ')
-    if [ -n "$xy" ]; then
-      set -- $xy
-      adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
+    if [ -n "$y2" ] && [ $(((y1 + y2) / 2)) -lt 590 ]; then # lower is the navigation bar
+      x=$(((x1 + x2) / 2)) y=$(((y1 + y2) / 2))
       return 0
     fi
-    [ $try -ge 3 ] && adb shell input swipe 160 450 160 200
+    if [ -n "$y2" ] || [ $try -ge 3 ]; then adb shell input swipe 160 450 160 200; fi
   done
   return 1
 }
-# clear-top closes Android's settings, which open on top of our screen
-our_screen() { adb shell am start -W --activity-clear-top -n $PKG/.MainActivity > /dev/null; }
-turn_access_on() {
-  our_screen
-  tap $APP "Allow notification access" && tap $SETTINGS "AI Fraud Detector" && tap $SETTINGS "Allow notification access"
-}
+tap() { look_for "$1" "$2" && echo "tap '$2'" && adb shell input tap $x $y; }
+# clear-task closes Android's settings, which open on top of our screen, and
+# opens ours anew, from the top
+our_screen() { adb shell am start -W --activity-clear-task -n $PKG/.MainActivity > /dev/null; }
 screenshot() { sleep 1; adb exec-out screencap -p > "$OUT/$1.png"; }
+# Wait until the access is $1: on or off. Android saves it a bit later. An
+# emulator that has stopped answering is neither.
+access_is() {
+  at="access is $1"
+  local try state
+  for try in $(seq 1 20); do
+    state=$(adb shell "settings get secure enabled_notification_listeners; echo answered")
+    case "$1 $state" in
+      on*$PKG/*) return 0 ;;
+      off*$PKG/*) ;;
+      off*answered*) return 0 ;;
+    esac
+    sleep 1
+  done
+  return 1
+}
 
-adb shell cmd notification disallow_listener $PKG/$PKG.NotificationWatcher
-adb shell appops set $PKG ACCESS_RESTRICTED_SETTINGS deny # as after an install from a file
-turn_access_on && tap $SETTINGS "OK" && # the phone has refused: "Restricted setting"
-  our_screen && screenshot 3_restricted_hint &&
-  tap $APP "App info" && tap $SETTINGS "More options" && screenshot 4_allow_restricted_settings &&
-  tap $SETTINGS "Allow restricted settings" && turn_access_on && tap $SETTINGS "Allow" && sleep 2
-if adb shell settings get secure enabled_notification_listeners | grep -q "$PKG/"; then
-  echo "::notice title=emulator::the hint for an APK installed from a file works: refused -> App info -> Allow restricted settings -> access is on"
-else
-  seen=$(adb shell cat /sdcard/ui.xml | grep -oE '(text|content-desc)="[^"]+"' | cut -d'"' -f2 | tr '\n' '|' | cut -c1-400)
-  echo "::warning title=emulator::the hint for an APK installed from a file: got lost at '$at'; on the screen: $seen"
-fi
+# $1: language; $2: folder with our texts in it; then what Android 14 calls
+# the switch, "OK" (on 16 "Close"), the three dots and "Allow"
+follow_hint() {
+  local lang=$1 texts=android/app/src/main/res/$2/strings.xml switch=$3 ok=$4 dots=$5 allow=$6
+  ours() { sed -n "s/.*<string name=\"$1\">\(.*\)<\/string>.*/\1/p" $texts; }
+  quoted() { ours restricted_hint | grep -oP '«\K[^»]+' | sed -n "$1p"; }
+  turn_access_on() { our_screen; tap $PKG "$(ours btn_grant_access)" && tap "$ANDROID" "AI Fraud Detector" && tap "$ANDROID" "$switch"; }
+  walk() {
+    access_is off && turn_access_on && look_for "$ANDROID" "$(quoted 1)|$(quoted 2)" && tap "$ANDROID" "$ok" && # refused
+      our_screen && screenshot 3_hint_$lang &&
+      tap $PKG "$(ours btn_app_info)" && tap "$ANDROID" "$dots" && screenshot 4_menu_$lang &&
+      tap "$ANDROID" "$(quoted 3)" && turn_access_on && tap "$ANDROID" "$allow" && access_is on
+  }
+
+  timeout 60 adb wait-for-device
+  for app in $PKG ${ANDROID//|/ }; do adb shell cmd locale set-app-locales $app --locales $lang; done
+  adb shell cmd notification disallow_listener $PKG/$PKG.NotificationWatcher
+  adb shell appops set $PKG ACCESS_RESTRICTED_SETTINGS deny # as after an install from a file
+  if walk; then
+    echo "::notice title=emulator::the hint for an APK installed from a file works ($lang): refused -> App info -> Allow restricted settings -> access is on"
+  else
+    seen=$(adb shell cat /sdcard/ui.xml | grep -oE '(text|content-desc)="[^"]+"' | cut -d'"' -f2 | tr '\n' '|' | cut -c1-400)
+    echo "::warning title=emulator::the hint for an APK installed from a file ($lang): got lost at '$at'; on the screen: $seen"
+  fi
+}
+follow_hint ru values "Доступ к уведомлениям" "ОК|Закрыть" "Ещё" "Разрешить"
+follow_hint kk values-kk "Хабарландыруларды пайдалануға рұқсат беру" "Жарайды|Жабу" "Басқа опциялар" "Рұқсат ету"

@@ -47,7 +47,9 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(px(20), px(24), px(20), px(32))
         }
-        setContentView(ScrollView(this).apply { addView(root) })
+        // Since Android 15 a screen also lies under the system bars and the
+        // title bar; this keeps our texts out from under them.
+        setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(root) })
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
@@ -84,8 +86,10 @@ class MainActivity : Activity() {
         if (!on && Build.VERSION.SDK_INT >= 33) {
             text(getString(R.string.restricted_hint))
             button(getString(R.string.btn_app_info)) {
+                // Android looks up the refusal by the app's number: without
+                // "uId" the menu item was missing on Android 13.
                 startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.fromParts("package", packageName, null)))
+                    Uri.fromParts("package", packageName, null)).putExtra("uId", applicationInfo.uid))
             }
         }
         if (Build.VERSION.SDK_INT >= 33 &&
