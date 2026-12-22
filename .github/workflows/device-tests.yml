@@ -13,13 +13,12 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.11.1" }
-      - run: gradle -p android --no-daemon assembleRelease
-      - run: cp android/app/build/outputs/apk/release/app-release.apk app-B.apk
-      - run: git apply -R android/ci/tmp_b.patch && gradle -p android --no-daemon assembleRelease && cp android/app/build/outputs/apk/release/app-release.apk app-A.apk
+      - run: gradle -p android --no-daemon assembleRelease && cp android/app/build/outputs/apk/release/app-release.apk app-B.apk
+      - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep -oE "system-images;android-3[56][^ ]*x86_64" | sort -u | sed 's/^/IMAGE /'
       - uses: actions/upload-artifact@v4
         with:
           name: device
-          path: app-*.apk
+          path: app-B.apk
   device:
     needs: pack
     runs-on: ubuntu-latest
@@ -27,13 +26,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 35, target: google_apis, app: A, n: 1 }
-          - { api: 35, target: google_apis, app: A, n: 2 }
-          - { api: 35, target: google_apis, app: B, n: 1 }
-          - { api: 35, target: google_apis, app: B, n: 2 }
-          - { api: 36, target: google_apis, app: B, n: 1 }
-          - { api: 34, target: google_apis, app: B, n: 1 }
-          - { api: 34, target: google_apis, app: A, n: 1 }
+          - { api: 35, image: "35", target: google_apis }
+          - { api: 35, image: 35-ext14, target: google_apis_playstore }
+          - { api: 35, image: 35-ext15, target: google_apis_playstore }
+          - { api: 36, image: "36", target: google_apis }
+          - { api: 36, image: 36-ext19, target: google_apis_playstore }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -47,12 +44,8 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
+          system-image-api-level: ${{ matrix.image }}
           target: ${{ matrix.target }}
           arch: x86_64
           disable-animations: true
-          script: |
-            [ ${{ matrix.n }} = 1 ] || bash android/ci/tmp_series.sh || true
-            bash android/ci/emulator_smoke.sh app-${{ matrix.app }}.apk || echo "::error::smoke failed"
-            bash android/ci/tmp_stop.sh diag smoke
-            bash android/ci/tmp_stop.sh stop ${{ matrix.app }}
-            bash android/ci/tmp_pictures.sh
+          script: bash android/ci/tmp_hide.sh

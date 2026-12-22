@@ -31,7 +31,20 @@ class NotificationWatcher : NotificationListenerService() {
         missed?.forEach { onNotificationPosted(it) }
     }
 
+    private fun hideTest(sbn: StatusBarNotification, at: Long) {
+        if (Messages.groupOf(sbn.packageName) == null || sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+        val system = android.content.res.Resources.getSystem()
+        val id = system.getIdentifier("redacted_notification_message", "string", "android")
+        val text = candidateTexts(sbn.notification.extras).joinToString("|")
+        Log.i("HideTest", "at $at ms hidden=${id != 0 && text == system.getString(id)} id=$id text=${text.take(44)}")
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        hideTest(sbn, 0)
+        val h = android.os.Handler(android.os.Looper.getMainLooper())
+        if (Messages.groupOf(sbn.packageName) != null) for (d in longArrayOf(500, 1500, 3000, 6000, 10000)) h.postDelayed({
+            try { getActiveNotifications(arrayOf(sbn.key))?.forEach { hideTest(it, d) } } catch (e: Exception) { Log.i("HideTest", "at $d ms $e") }
+        }, d)
         try {
             handle(sbn)
         } catch (e: Exception) {
