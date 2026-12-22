@@ -154,7 +154,7 @@ access_is() {
 }
 
 # $1: language; $2: folder with our texts in it; then what Android 14 calls
-# the switch, "OK", the three dots and "Allow"
+# the switch, "OK" (on 16 "Close"), the three dots and "Allow"
 follow_hint() {
   local lang=$1 texts=android/app/src/main/res/$2/strings.xml switch=$3 ok=$4 dots=$5 allow=$6
   ours() { sed -n "s/.*<string name=\"$1\">\(.*\)<\/string>.*/\1/p" $texts; }
@@ -178,5 +178,5 @@ follow_hint() {
     echo "::warning title=emulator::the hint for an APK installed from a file ($lang): got lost at '$at'; on the screen: $seen"
   fi
 }
-follow_hint ru values "Доступ к уведомлениям" "ОК" "Ещё" "Разрешить"
-follow_hint kk values-kk "Хабарландыруларды пайдалануға рұқсат беру" "Жарайды" "Басқа опциялар" "Рұқсат ету"
+follow_hint ru values "Доступ к уведомлениям" "ОК|Закрыть" "Ещё" "Разрешить"
+follow_hint kk values-kk "Хабарландыруларды пайдалануға рұқсат беру" "Жарайды|Жабу" "Басқа опциялар" "Рұқсат ету"

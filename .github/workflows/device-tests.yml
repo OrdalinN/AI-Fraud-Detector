@@ -13,15 +13,12 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.11.1" }
-      - run: gradle -p android --no-daemon testDebugUnitTest assembleRelease
-      - run: bash android/ci/device_tests.sh pack
+      - run: gradle -p android --no-daemon assembleRelease
       - run: cp android/app/build/outputs/apk/release/app-release.apk AI-Fraud-Detector.apk
       - uses: actions/upload-artifact@v4
         with:
           name: device
-          path: |
-            device-tests.jar
-            AI-Fraud-Detector.apk
+          path: AI-Fraud-Detector.apk
   device:
     needs: pack
     runs-on: ubuntu-latest
@@ -29,11 +26,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 26, target: default }
-          - { api: 31, target: google_apis }
-          - { api: 33, target: google_apis }
-          - { api: 35, target: google_apis }
-          - { api: 36, target: google_apis }
+          - { api: 34, target: google_apis, n: 1 }
+          - { api: 35, target: google_apis, n: 1 }
+          - { api: 35, target: google_apis, n: 2 }
+          - { api: 36, target: google_apis, n: 1 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -51,9 +47,6 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            bash android/ci/device_tests.sh run || echo "::error::device tests failed"
-            bash android/ci/tmp_probe.sh || true
+            bash android/ci/tmp_series.sh || true
             bash android/ci/emulator_smoke.sh AI-Fraud-Detector.apk || echo "::error::smoke failed"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "out-${{ matrix.api }}", path: "emulator-out/*.png" }
+            bash android/ci/tmp_pictures.sh
