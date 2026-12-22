@@ -15,6 +15,11 @@ class Store(context: Context) {
     fun isGroupEnabled(group: String): Boolean = prefs.getBoolean("group_$group", true)
     fun setGroupEnabled(group: String, on: Boolean) { prefs.edit().putBoolean("group_$group", on).apply() }
 
+    /** When the newest message notification we have checked was posted. */
+    var checkedUntil: Long
+        get() = prefs.getLong("checked_until", 0)
+        set(v) { prefs.edit().putLong("checked_until", v).apply() }
+
     data class Alert(val id: Int, val time: Long, val app: String, val text: String,
                      val probability: Double, val words: List<String>,
                      /** Reads like an anti-fraud warning: shown with a note. */

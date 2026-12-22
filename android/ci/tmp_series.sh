@@ -2,7 +2,7 @@
 # Temporary: a series of scam SMS, each from another number. Did the app warn?
 P=kz.aifrauddetector; SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 export LC_ALL=C.UTF-8
-adb install -r AI-Fraud-Detector.apk > /dev/null
+adb install -r app-B.apk > /dev/null
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell cmd notification allow_listener $P/$P.NotificationWatcher
 adb shell am start -W -n $P/.MainActivity > /dev/null; sleep 8

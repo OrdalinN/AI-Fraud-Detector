@@ -20,7 +20,7 @@ adb exec-out screencap -p > "$OUT/1_main_screen.png"
 # The system binds the listener asynchronously after allow_listener; an SMS
 # that arrives before that is never seen (this made the check flaky).
 for i in $(seq 1 30); do
-  adb shell dumpsys notification | grep -A40 "Live notification listeners" | grep -q "$PKG" && break
+  adb shell dumpsys notification | sed -n '/Live notification listeners/,/Snoozed notification listeners/p' | grep -q "$PKG" && break
   sleep 1
 done
 

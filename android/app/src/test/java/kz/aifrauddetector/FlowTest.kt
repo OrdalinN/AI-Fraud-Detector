@@ -77,6 +77,30 @@ class FlowTest {
         assertEquals("same scam must not be warned about twice", 1, Store(ctx).alerts().size)
     }
 
+    /** Phones stop apps in the background; the message then waits in the shade. */
+    @Test
+    fun messagesThatCameWhileTheAppWasStoppedAreCheckedOnce() {
+        val scam = "Служба безопасности банка: на вас оформляют кредит, срочно назовите код из SMS"
+        val sms = "com.google.android.apps.messaging"
+        post(sms, plain("Ваша карта заблокирована, срочно назовите код из SMS сотруднику банка"))
+        assertEquals(1, Store(ctx).alerts().size)
+
+        fun restartedWith(vararg shade: Pair<Notification, Long>): Int {
+            watcher = Robolectric.buildService(NotificationWatcher::class.java).create().get()
+            for ((n, time) in shade) shadowOf(watcher).addActiveNotification(StatusBarNotification(
+                sms, sms, n.hashCode(), null, 10123, 0, 0, n, Process.myUserHandle(), time))
+            watcher.onListenerConnected()
+            return Store(ctx).alerts().size
+        }
+        val now = System.currentTimeMillis()
+        val old = plain("Ваша карта заблокирована, срочно назовите код из SMS сотруднику банка") to now - 60_000
+        assertEquals("checked before the stop: no second warning", 1, restartedWith(old))
+        val new = plain(scam) to now + 60_000
+        assertEquals("came while the app was stopped", 2, restartedWith(old, new))
+        assertEquals(scam, Store(ctx).alerts().first().text)
+        assertEquals("nothing new since", 2, restartedWith(old, new))
+    }
+
     @Test
     fun messageMarkedNotFraudIsNotWarnedAboutAgain() {
         val text = "Ваша карта заблокирована, срочно назовите код из SMS сотруднику банка"

@@ -47,7 +47,9 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(px(20), px(24), px(20), px(32))
         }
-        setContentView(ScrollView(this).apply { addView(root) })
+        // Since Android 15 a screen also lies under the system bars and the
+        // title bar; this keeps our texts out from under them.
+        setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(root) })
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
