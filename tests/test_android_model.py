@@ -15,6 +15,8 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "android" / "app" / "src" / "main"
 RESULTS = ROOT / "reports" / "android_model" / "results.json"
+sys.path.insert(0, str(ROOT / "scripts"))
+from build_android_model import read_header  # noqa: E402
 
 
 def test_app_files_are_up_to_date():
@@ -24,9 +26,8 @@ def test_app_files_are_up_to_date():
 
 
 def test_report_is_about_the_model_in_the_app():
-    model = json.loads((APP / "assets" / "ensemble_model.json").read_text(encoding="utf-8"))
     report = json.loads(RESULTS.read_text(encoding="utf-8"))
-    assert report["training_fingerprint"] == model["training_fingerprint"], "run scripts/eval_android_model.py"
+    assert report["training_fingerprint"] == read_header()["training_fingerprint"], "run scripts/eval_android_model.py"
     kt = (APP / "java" / "kz" / "aifrauddetector" / "Sensitivity.kt").read_text(encoding="utf-8")
     in_app = {k: float(v) for k, v in re.findall(r"\b(HIGH|NORMAL|LOW)\(([\d.]+)\)", kt)}
     assert in_app == {"HIGH": report["settings"]["high"], "NORMAL": report["settings"]["normal"],

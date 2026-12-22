@@ -43,7 +43,7 @@ object Scorer {
     private fun loadFull(open: (String) -> InputStream): MessageScorer {
         val translit = open("translit.json").use { Translit.load(it) }
         val rules = open("rules.json").use { FraudRules.load(it, translit) }
-        val model = open("ensemble_model.json").use { EnsembleScorer.load(it, rules) }
+        val model = open("ensemble_model.bin").use { EnsembleScorer.load(it, rules) }
         // Two clear-cut messages run every step once. If this phone can't
         // run one of them, it shows now and not at the first real message.
         check(model.analyze("Vasha karta zablokirovana, nazovite kod iz SMS").probability > 0.5 &&

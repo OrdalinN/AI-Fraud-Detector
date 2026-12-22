@@ -3,6 +3,7 @@ package kz.aifrauddetector
 import java.io.BufferedReader
 import java.io.InputStream
 import java.io.InputStreamReader
+import java.util.TreeMap
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.sqrt
@@ -23,8 +24,7 @@ import kotlin.math.sqrt
  * Pure Kotlin, no Android classes: runs in JVM unit tests unchanged.
  */
 class FraudScorer internal constructor(
-    /** n-gram -> [idf, coefficient] */
-    private val weights: Map<String, DoubleArray>,
+    private val vocabulary: Vocabulary,
     private val intercept: Double,
     private val nMin: Int,
     private val nMax: Int,
@@ -36,16 +36,11 @@ class FraudScorer internal constructor(
     private fun prepare(text: String) = if (normalize) TextNormalizer.normalize(text) else text
 
     fun probability(text: String): Double {
-        val counts = LinkedHashMap<String, Int>()
-        for (g in ngrams(prepare(text))) {
-            if (g in weights) counts[g] = (counts[g] ?: 0) + 1
-        }
         var dot = 0.0
         var sq = 0.0
-        for ((g, c) in counts) {
-            val (idf, coef) = weights.getValue(g)
-            val w = (1.0 + ln(c.toDouble())) * idf
-            dot += w * coef
+        for ((i, c) in vocabulary.count(ngrams(prepare(text)))) {
+            val w = (1.0 + ln(c.toDouble())) * vocabulary.idf[i]
+            dot += w * vocabulary.weight[i]
             sq += w * w
         }
         val z = intercept + if (sq > 0) dot / sqrt(sq) else 0.0
@@ -60,7 +55,8 @@ class FraudScorer internal constructor(
      *  summed. Punctuation stuck to a word ("заблокирована,") is dropped. */
     fun suspiciousWords(prepared: String, count: Int): List<String> {
         val scored = words(prepared).distinct().map { word ->
-            word to wordNgrams(word).sumOf { g -> weights[g]?.let { it[0] * it[1] } ?: 0.0 }
+            word to wordNgrams(word).map(vocabulary::find).filter { it >= 0 }
+                .sumOf { vocabulary.idf[it] * vocabulary.weight[it] }
         }
         return scored.filter { it.second > 0 }.sortedByDescending { it.second }
             .map { (w, _) -> w.replace(EDGE_PUNCTUATION, "").ifEmpty { w } }.distinct().take(count)
@@ -120,7 +116,7 @@ class FraudScorer internal constructor(
         }
 
         fun load(input: InputStream): FraudScorer {
-            val weights = HashMap<String, DoubleArray>(32768)
+            val weights = TreeMap<String, DoubleArray>() // n-gram -> [idf, coefficient], sorted for Vocabulary
             var intercept = 0.0
             var nMin = 2
             var nMax = 5
@@ -142,8 +138,10 @@ class FraudScorer internal constructor(
                     }
                 }
             }
-            require(weights.isNotEmpty()) { "empty model" }
-            return FraudScorer(weights, intercept, nMin, nMax, normalize)
+            val rows = weights.values.toList()
+            val vocabulary = Vocabulary(weights.keys.toTypedArray(),
+                DoubleArray(rows.size) { rows[it][0] }, DoubleArray(rows.size) { rows[it][1] })
+            return FraudScorer(vocabulary, intercept, nMin, nMax, normalize)
         }
     }
 }

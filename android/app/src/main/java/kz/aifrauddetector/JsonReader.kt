@@ -3,14 +3,14 @@ package kz.aifrauddetector
 import java.io.InputStream
 
 /**
- * A small JSON reader for the model files, so the app keeps having no
- * libraries at all. Pure Kotlin: the same code runs in JVM unit tests
- * (Android's org.json is only a stub there).
+ * A small JSON reader for the word lists, the tables and the header of the
+ * model file, so the app keeps having no libraries at all. Pure Kotlin: the
+ * same code runs in JVM unit tests (Android's org.json is only a stub there).
  *
  * Objects become LinkedHashMap (key order kept), arrays that hold only
- * numbers become DoubleArray (the model has ~300,000 of them, so no object
- * per number), other arrays become List. Numbers are read exactly like
- * Python's float() and JavaScript's JSON.parse: the nearest double.
+ * numbers become DoubleArray, other arrays become List. Numbers are read
+ * exactly like Python's float() and JavaScript's JSON.parse: the nearest
+ * double.
  */
 class JsonReader private constructor(private val s: String) {
 
