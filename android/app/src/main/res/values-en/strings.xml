@@ -4,6 +4,8 @@
     <string name="status_on">✅ Protection is on</string>
     <string name="status_off">❌ Notification access needed</string>
     <string name="btn_grant_access">Allow notification access</string>
+    <string name="restricted_hint">Does the phone say “Restricted setting”? That is how Android protects you from apps installed outside the store. Open the app info, tap ⋮ at the top right, then “Allow restricted settings”, and turn the access on again.\n\n⚠️ Never do this because a stranger asks you to: that is how scammers get into a phone.</string>
+    <string name="btn_app_info">App info</string>
     <string name="status_notif_blocked">The app isn\'t allowed to show notifications — you won\'t see warnings.</string>
     <string name="btn_allow_notifications">Allow notifications</string>
     <string name="battery_title">So the phone doesn\'t stop checking in the background, let the app run without battery restrictions.</string>

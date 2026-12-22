@@ -78,6 +78,16 @@ class MainActivity : Activity() {
         if (!on) button(getString(R.string.btn_grant_access)) {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
+        // Since Android 13 an app installed from a file can't be given this
+        // access at first. The menu item that allows it appears only after
+        // the phone has refused once, so the hint comes second.
+        if (!on && Build.VERSION.SDK_INT >= 33) {
+            text(getString(R.string.restricted_hint))
+            button(getString(R.string.btn_app_info)) {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", packageName, null)))
+            }
+        }
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             text(getString(R.string.status_notif_blocked), color = RED)
