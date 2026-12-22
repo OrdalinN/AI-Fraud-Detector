@@ -84,8 +84,10 @@ class MainActivity : Activity() {
         if (!on && Build.VERSION.SDK_INT >= 33) {
             text(getString(R.string.restricted_hint))
             button(getString(R.string.btn_app_info)) {
+                // Android looks up the refusal by the app's number: without
+                // "uId" the menu item was missing on Android 13.
                 startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.fromParts("package", packageName, null)))
+                    Uri.fromParts("package", packageName, null)).putExtra("uId", applicationInfo.uid))
             }
         }
         if (Build.VERSION.SDK_INT >= 33 &&

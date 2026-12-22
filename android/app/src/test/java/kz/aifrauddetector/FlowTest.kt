@@ -198,6 +198,7 @@ class FlowTest {
             val opened = shadowOf(activity).nextStartedActivity
             assertEquals(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, opened.action)
             assertEquals("package:" + ctx.packageName, opened.dataString)
+            assertEquals(ctx.applicationInfo.uid, opened.getIntExtra("uId", -1))
         }
         return shown
     }
