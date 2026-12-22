@@ -8,8 +8,11 @@ import kotlin.math.ln
 import kotlin.math.sqrt
 
 /**
- * On-device fraud model: character n-grams + logistic regression, exported
- * from the web app by scripts/export_mobile_model.py.
+ * Character n-grams + logistic regression. Used twice:
+ *  - on its own as the app's light fallback model (assets/char_model.tsv,
+ *    exported by scripts/export_mobile_model.py), if the full model cannot
+ *    be loaded;
+ *  - as the "char" member of the full model (EnsembleScorer.kt).
  *
  * This is a line-by-line port of `reference_proba` in that script, which in
  * turn is checked against scikit-learn to 1e-9; FraudScorerTest checks this
@@ -19,44 +22,48 @@ import kotlin.math.sqrt
  *
  * Pure Kotlin, no Android classes: runs in JVM unit tests unchanged.
  */
-class FraudScorer private constructor(
-    private val idf: Map<String, Double>,
-    private val coef: Map<String, Double>,
+class FraudScorer internal constructor(
+    /** n-gram -> [idf, coefficient] */
+    private val weights: Map<String, DoubleArray>,
     private val intercept: Double,
     private val nMin: Int,
     private val nMax: Int,
     /** Model trained on de-disguised text (text_normalize.py): undo the
      *  same disguises here ("к0д", Latin look-alikes, "к о д ы"). */
     private val normalize: Boolean,
-) {
-    data class Result(val probability: Double, val suspiciousWords: List<String>)
+) : MessageScorer {
 
     private fun prepare(text: String) = if (normalize) TextNormalizer.normalize(text) else text
 
     fun probability(text: String): Double {
-        val counts = HashMap<String, Int>()
+        val counts = LinkedHashMap<String, Int>()
         for (g in ngrams(prepare(text))) {
-            if (idf.containsKey(g)) counts[g] = (counts[g] ?: 0) + 1
+            if (g in weights) counts[g] = (counts[g] ?: 0) + 1
         }
         var dot = 0.0
         var sq = 0.0
         for ((g, c) in counts) {
-            val w = (1.0 + ln(c.toDouble())) * idf.getValue(g)
-            dot += w * coef.getValue(g)
+            val (idf, coef) = weights.getValue(g)
+            val w = (1.0 + ln(c.toDouble())) * idf
+            dot += w * coef
             sq += w * w
         }
         val z = intercept + if (sq > 0) dot / sqrt(sq) else 0.0
         return 1.0 / (1.0 + exp(-z))
     }
 
-    /** Probability plus the words that pushed the score up the most - a
-     *  simple, honest explanation: each word's n-grams' weights summed. */
-    fun analyze(text: String, topWords: Int = 3): Result {
-        val scored = words(prepare(text)).distinct().map { word ->
-            word to wordNgrams(word).sumOf { g -> (coef[g] ?: 0.0) * (idf[g] ?: 0.0) }
+    override fun analyze(text: String, topWords: Int): MessageScorer.Result =
+        MessageScorer.Result(probability(text), suspiciousWords(prepare(text), topWords))
+
+    /** The words of an already prepared text that pushed the score up the
+     *  most - a simple, honest explanation: each word's n-grams' weights
+     *  summed. Punctuation stuck to a word ("заблокирована,") is dropped. */
+    fun suspiciousWords(prepared: String, count: Int): List<String> {
+        val scored = words(prepared).distinct().map { word ->
+            word to wordNgrams(word).sumOf { g -> weights[g]?.let { it[0] * it[1] } ?: 0.0 }
         }
-        val top = scored.filter { it.second > 0 }.sortedByDescending { it.second }.take(topWords).map { it.first }
-        return Result(probability(text), top)
+        return scored.filter { it.second > 0 }.sortedByDescending { it.second }
+            .map { (w, _) -> w.replace(EDGE_PUNCTUATION, "").ifEmpty { w } }.distinct().take(count)
     }
 
     // ---------- tokenisation identical to scikit-learn's char_wb ----------
@@ -64,7 +71,7 @@ class FraudScorer private constructor(
     private fun words(text: String): List<String> {
         val out = ArrayList<String>()
         val cur = StringBuilder()
-        val lower = pyLower(text)
+        val lower = text.lowercase() // Python's str.lower(), final sigma and İ included
         var i = 0
         while (i < lower.length) {
             val cp = lower.codePointAt(i)
@@ -102,6 +109,8 @@ class FraudScorer private constructor(
     }
 
     companion object {
+        private val EDGE_PUNCTUATION = Regex("^[\\p{P}\\p{S}]+|[\\p{P}\\p{S}]+$")
+
         /** Python's str.split() whitespace (see PY_WHITESPACE in the export script). */
         fun isPyWhitespace(cp: Int): Boolean = when (cp) {
             0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0x85, 0xA0, 0x1680,
@@ -110,22 +119,8 @@ class FraudScorer private constructor(
             else -> false
         }
 
-        /** Python str.lower(): per-code-point lowercase, with the one
-         *  common multi-char case (İ -> i + combining dot) handled. */
-        fun pyLower(s: String): String {
-            val sb = StringBuilder(s.length)
-            var i = 0
-            while (i < s.length) {
-                val cp = s.codePointAt(i)
-                if (cp == 0x130) sb.append("i̇") else sb.appendCodePoint(Character.toLowerCase(cp))
-                i += Character.charCount(cp)
-            }
-            return sb.toString()
-        }
-
         fun load(input: InputStream): FraudScorer {
-            val idf = HashMap<String, Double>(32768)
-            val coef = HashMap<String, Double>(32768)
+            val weights = HashMap<String, DoubleArray>(32768)
             var intercept = 0.0
             var nMin = 2
             var nMax = 5
@@ -142,16 +137,13 @@ class FraudScorer private constructor(
                         parts[0] == "ngram_range" && parts.size == 3 -> {
                             nMin = parts[1].toInt(); nMax = parts[2].toInt()
                         }
-                        parts.size == 3 -> {
-                            idf[parts[0]] = parts[1].toDouble()
-                            coef[parts[0]] = parts[2].toDouble()
-                        }
+                        parts.size == 3 -> weights[parts[0]] = doubleArrayOf(parts[1].toDouble(), parts[2].toDouble())
                         else -> error("bad model line: $line")
                     }
                 }
             }
-            require(idf.isNotEmpty()) { "empty model" }
-            return FraudScorer(idf, coef, intercept, nMin, nMax, normalize)
+            require(weights.isNotEmpty()) { "empty model" }
+            return FraudScorer(weights, intercept, nMin, nMax, normalize)
         }
     }
 }

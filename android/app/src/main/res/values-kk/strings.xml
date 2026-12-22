@@ -11,8 +11,8 @@
     <string name="btn_demo">Ескерту үлгісін көрсету</string>
     <string name="sensitivity_title">Сезімталдық</string>
     <string name="sens_high">Жоғары — ескерту көп, қате дабыл жиірек</string>
-    <string name="sens_normal" formatted="false">Қалыпты — алаяқтықтың ~93%-ын ұстайды, 100 қалыпты хабарламаға ~1 қате</string>
-    <string name="sens_low">Тек айқын жағдайлар — 1000-ға ~2 қате, бірақ көбірек өткізіп жібереді</string>
+    <string name="sens_normal" formatted="false">Қалыпты — сынақта алаяқтықтың ~95%-ын ұстайды, 1000 қалыпты SMS-ке ~4 қате</string>
+    <string name="sens_low" formatted="false">Тек айқын жағдайлар — сынақта ~83%-ын ұстайды, 1000-ға ~2 қате</string>
     <string name="apps_title">Қай қосымшаларды тексеру керек</string>
     <string name="app_group_other">Басқа мессенджерлер (Viber, Instagram, Messenger, Signal, imo)</string>
     <string name="manual_title">Мәтінді қолмен тексеру</string>
@@ -22,6 +22,8 @@
     <string name="verdict_fraud">алаяқтыққа ұқсайды</string>
     <string name="verdict_safe">алаяқтық белгілері аз</string>
     <string name="words_label">Күдікті сөздер:</string>
+    <string name="note_code_notification">Бұл нағыз банк хабарламасына ұқсайды: онда бір реттік код бар және оны ешкімге бермеу туралы ескерту бар. Кодты ешкімге жібермеңіз — нағыз банк оны телефон немесе чат арқылы сұрамайды.</string>
+    <string name="note_warning_language">Алаяқтар туралы ескертуге ұқсайды. Алаяқтар да хабарламаларын осылай бастайды: бірдеңе сұраса (ақша, код, сілтеме, қосымша, қоңырау) — бұл алдау; ештеңе сұрамаса — кәдімгі ескерту.</string>
     <string name="alerts_title">Соңғы ескертулер</string>
     <string name="alerts_empty">Әзірге ескерту болған жоқ.</string>
     <string name="btn_clear">Тізімді тазалау</string>

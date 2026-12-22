@@ -16,6 +16,11 @@ class NotificationWatcher : NotificationListenerService() {
 
     private val cache = Messages.SeenCache()
 
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        Scorer.warmUp(this)
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         try {
             handle(sbn)
@@ -35,12 +40,12 @@ class NotificationWatcher : NotificationListenerService() {
         val texts = Messages.newTexts(sbn.packageName, candidateTexts(n.extras), cache)
         if (texts.isEmpty()) return
         val scorer = Scorer.get(this)
-        val threshold = store.sensitivity.threshold
+        val sensitivity = store.sensitivity
         for (text in texts) {
             // the user said "not fraud" about this exact message before
             if (store.isMarkedNotFraud(text)) continue
             val r = scorer.analyze(text)
-            if (r.probability >= threshold) {
+            if (sensitivity.warns(r)) {
                 val alert = Store.Alert(
                     id = (sbn.packageName + text).hashCode(),
                     time = System.currentTimeMillis(),
@@ -48,6 +53,7 @@ class NotificationWatcher : NotificationListenerService() {
                     text = text,
                     probability = r.probability,
                     words = r.suspiciousWords,
+                    warningLanguage = r.warningLanguage,
                 )
                 store.addAlert(alert)
                 Alerts.show(this, alert)

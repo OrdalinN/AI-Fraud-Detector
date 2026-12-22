@@ -1,6 +1,9 @@
 """
-Exports the on-device model for the Android app (android/) and proves the
-app's re-implementation computes the same probabilities as scikit-learn.
+Exports the light model of the Android app (android/) and proves the app's
+re-implementation computes the same probabilities as scikit-learn. Since
+22.12.2026 the app runs the website's full model
+(scripts/build_android_model.py); this one takes its place only if the full
+model can't be loaded on a phone (Scorer.kt).
 
     python scripts/export_mobile_model.py
 

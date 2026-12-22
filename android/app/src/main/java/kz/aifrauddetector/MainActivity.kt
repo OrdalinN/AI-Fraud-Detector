@@ -42,6 +42,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         store = Store(this)
         Alerts.ensureChannel(this)
+        Scorer.warmUp(this)
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(px(20), px(24), px(20), px(32))
@@ -134,11 +135,15 @@ class MainActivity : Activity() {
             val t = input.text.toString()
             if (t.isNotBlank()) {
                 val r = Scorer.get(this).analyze(t)
-                val fraud = r.probability >= store.sensitivity.threshold
-                result.text = getString(R.string.manual_result, Math.round(r.probability * 100),
-                    getString(if (fraud) R.string.verdict_fraud else R.string.verdict_safe)) +
-                    if (r.suspiciousWords.isNotEmpty()) "\n" + getString(R.string.words_label) + " " +
-                        r.suspiciousWords.joinToString(", ") else ""
+                val fraud = store.sensitivity.warns(r)
+                result.text = buildString {
+                    append(getString(R.string.manual_result, Math.round(r.probability * 100),
+                        getString(if (fraud) R.string.verdict_fraud else R.string.verdict_safe)))
+                    if (r.suspiciousWords.isNotEmpty()) append("\n").append(getString(R.string.words_label))
+                        .append(" ").append(r.suspiciousWords.joinToString(", "))
+                    if (r.codeNotification) append("\n\n").append(getString(R.string.note_code_notification))
+                    if (r.warningLanguage) append("\n\n").append(getString(R.string.note_warning_language))
+                }
                 result.setTextColor(if (fraud) RED else GREEN)
                 wrong.visibility = View.VISIBLE
                 wrong.setOnClickListener {
@@ -201,6 +206,7 @@ class MainActivity : Activity() {
             append(a.app).append(":\n«").append(a.text).append("»\n\n")
             if (a.words.isNotEmpty()) append(getString(R.string.words_label)).append(" ")
                 .append(a.words.joinToString(", ")).append("\n\n")
+            if (a.warningLanguage) append(getString(R.string.note_warning_language)).append("\n\n")
             append(getString(R.string.alert_advice)).append("\n\n").append(getString(R.string.web_note))
         }
         AlertDialog.Builder(this)
@@ -224,7 +230,7 @@ class MainActivity : Activity() {
         val text = getString(R.string.demo_text)
         val r = Scorer.get(this).analyze(text)
         val a = Store.Alert(id = DEMO_ID, time = System.currentTimeMillis(), app = "SMS (demo)", text = text,
-            probability = r.probability, words = r.suspiciousWords)
+            probability = r.probability, words = r.suspiciousWords, warningLanguage = r.warningLanguage)
         store.addAlert(a)
         Alerts.show(this, a)
         render()

@@ -8,7 +8,11 @@ Keeps the browser extension's copy of translit.py exact:
      translit.py makes of them (tests/translit.test.js must agree on every
      one): tricky cases, every training message (none may change) and
      Latin-script copies of training messages in all six conventions of
-     scripts/translit_copies.py. No test-set message is used.
+     scripts/translit_copies.py. No test-set message is used. The Android
+     app's TranslitTest must agree on every one too.
+
+The Android app's copy of the tables (assets/translit.json) is written by
+scripts/build_android_model.py from tables_json() below.
 
     python scripts/write_translit_js.py
 """
@@ -63,8 +67,12 @@ def tables() -> dict:
     }
 
 
+def tables_json() -> str:
+    return json.dumps(tables(), ensure_ascii=False, separators=(",", ":"))
+
+
 def generated_block() -> str:
-    return BEGIN + "  const T = " + json.dumps(tables(), ensure_ascii=False, separators=(",", ":")) + ";\n" + END
+    return BEGIN + "  const T = " + tables_json() + ";\n" + END
 
 
 def golden_texts() -> list:
