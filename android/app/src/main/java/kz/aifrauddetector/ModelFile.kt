@@ -6,10 +6,9 @@ import java.nio.ByteOrder
 
 /**
  * assets/ensemble_model.bin, written by scripts/build_android_model.py: a
- * short JSON header and, after it, the model's long lists as raw bytes. A
- * list is read in one piece, so the model is ready in a fraction of a second.
- * The same numbers as 4.9 MB of JSON, read character by character, took 11 s
- * on an Android emulator.
+ * short JSON header and, after it, the model's long lists as raw bytes, each
+ * read in one piece. On an Android emulator the app was ready in 2.7 s; with
+ * the same numbers as 4.9 MB of JSON, read character by character, in 11.2 s.
  *
  * Pure Kotlin, no Android classes: runs in JVM unit tests unchanged.
  */
