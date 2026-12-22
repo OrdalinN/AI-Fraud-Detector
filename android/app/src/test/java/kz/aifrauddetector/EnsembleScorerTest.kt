@@ -1,11 +1,13 @@
 package kz.aifrauddetector
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Test
 import java.io.File
+import java.util.Base64
 
 /**
  * The full model on the phone must give the SAME probabilities as the
@@ -15,12 +17,13 @@ import java.io.File
 class EnsembleScorerTest {
 
     companion object {
+        private val MODEL = File("src/main/assets/ensemble_model.bin")
         lateinit var scorer: EnsembleScorer
 
         @BeforeClass @JvmStatic
         fun load() {
             val t0 = System.nanoTime()
-            scorer = File("src/main/assets/ensemble_model.json").inputStream().use { EnsembleScorer.load(it, Golden.rules) }
+            scorer = MODEL.inputStream().use { EnsembleScorer.load(it, Golden.rules) }
             println("full model loaded in ${(System.nanoTime() - t0) / 1_000_000} ms")
         }
     }
@@ -28,6 +31,61 @@ class EnsembleScorerTest {
     @Test
     fun goldenFileIsForThisModel() {
         assertEquals(Golden.ensemble["training_fingerprint"], scorer.fingerprint)
+    }
+
+    /** The texts below don't touch every n-gram and tree, so the file itself
+     *  is compared with the extension's: every number must be the same one. */
+    @Test
+    fun theModelFileHoldsExactlyTheExtensionsNumbers() {
+        val json = File("../../browser-extension/ensemble_model.json").inputStream().use { JsonReader.obj(JsonReader.parse(it)) }
+        val file = MODEL.inputStream().use { ModelFile.read(it) }
+        fun same(name: String, want: DoubleArray, got: DoubleArray) = assertArrayEquals(name, want, got, 0.0)
+
+        for (name in listOf("rf", "gb")) {
+            val trees = JsonReader.list(JsonReader.obj(json[name])["trees"]).map { JsonReader.obj(it) }
+            val root = file.ints("$name.root")
+            assertEquals(trees.size, root.size)
+            fun joined(key: String) = trees.flatMap { JsonReader.doubles(it[key]).asIterable() }.toDoubleArray()
+            fun moved(key: String) = trees.flatMapIndexed { k, t -> JsonReader.ints(t[key]).map { if (it < 0) it else root[k] + it } }.toIntArray()
+            same("$name.threshold", joined("threshold"), file.doubles("$name.threshold"))
+            same("$name.value", joined("value"), file.doubles("$name.value"))
+            same("$name.feature", joined("feature"), file.ints("$name.feature").map { it.toDouble() }.toDoubleArray())
+            assertArrayEquals(moved("left"), file.ints("$name.left"))
+            assertArrayEquals(moved("right"), file.ints("$name.right"))
+        }
+        for (name in listOf("tfidf", "char")) {
+            val want = JsonReader.obj(JsonReader.obj(json[name])["vocab"])
+            val got = Vocabulary(file.texts("$name.ngrams"), file.doubles("$name.idf"), file.doubles("$name.weight"))
+            assertEquals(want.size, got.size)
+            for ((g, numbers) in want) {
+                val i = got.find(g)
+                assertTrue("$name: '$g' not found", i >= 0)
+                same("$name: '$g'", JsonReader.doubles(numbers), doubleArrayOf(got.idf[i], got.weight[i]))
+            }
+        }
+        val mlp = JsonReader.obj(json["mlp"])
+        val charNgrams = file.texts("char.ngrams")
+        assertEquals(JsonReader.strings(mlp["ngrams"]), file.ints("mlp.ngrams").map { charNgrams[it] })
+        assertArrayEquals(Base64.getDecoder().decode(mlp["w1_int8"] as String), file.bytes("mlp.w1"))
+
+        // the short parts, kept as JSON in the file's header
+        for ((name, want) in json) {
+            val got = file.header[name]
+            if (want !is Map<*, *>) assertEquals(name, plain(want), plain(got))
+            else for ((k, v) in want) if (k !in setOf("trees", "vocab", "ngrams", "w1_int8"))
+                assertEquals("$name.$k", plain(v), plain(JsonReader.obj(got)[k as String]))
+        }
+    }
+
+    private fun plain(v: Any?): Any? = if (v is DoubleArray) v.toList() else v
+
+    @Test
+    fun aModelFileCutShortIsRefused() {
+        val whole = MODEL.readBytes()
+        for (size in listOf(0, 3, 1000, whole.size / 2, whole.size - 1)) {
+            val r = runCatching { EnsembleScorer.load(whole.copyOf(size).inputStream(), Golden.rules) }
+            assertTrue("$size bytes of ${whole.size} were accepted", r.isFailure)
+        }
     }
 
     @Test

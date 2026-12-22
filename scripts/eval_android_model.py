@@ -4,7 +4,7 @@ The Android app before and after it runs the website's full model
 
   A  before: the light character model alone (assets/char_model.tsv),
      no Latin-letter step
-  B  after: the site's full model (assets/ensemble_model.json,
+  B  after: the site's full model (assets/ensemble_model.bin,
      FraudRules.kt, Translit.kt, EnsembleScorer.kt); a message recognised as
      a genuine one-time-code SMS gets no warning at any setting
 
@@ -47,6 +47,7 @@ import export_mobile_model as light  # noqa: E402
 import fraud_eval as fe  # noqa: E402
 import fraud_logic as fl  # noqa: E402
 import fraud_model as fm  # noqa: E402
+from build_android_model import read_header  # noqa: E402
 from eval_latin_script import copies  # noqa: E402
 
 OUT = ROOT / "reports" / "android_model"
@@ -113,8 +114,7 @@ def main():
     if loaded is None:
         raise SystemExit(f"site model not usable: {fm.site_model_problem(fingerprint)}")
     full = loaded[0]
-    asset = json.loads((ASSETS / "ensemble_model.json").read_text(encoding="utf-8"))
-    assert asset["training_fingerprint"] == fingerprint, "run scripts/build_android_model.py"
+    assert read_header()["training_fingerprint"] == fingerprint, "run scripts/build_android_model.py"
     old = load_light(ASSETS / "char_model.tsv")
 
     def systems(rows):

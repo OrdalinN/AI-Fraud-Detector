@@ -100,7 +100,7 @@ class FlowTest {
     @Test
     fun aDamagedModelFileLeavesTheLightModelWorking() {
         val scorer = Scorer.load { name ->
-            if (name == "ensemble_model.json") "{\"format\": \"?\"}".byteInputStream() else ctx.assets.open(name)
+            if (name == "ensemble_model.bin") ctx.assets.open(name).readBytes().copyOf(1_000_000).inputStream() else ctx.assets.open(name)
         }
         assertTrue(scorer is FraudScorer)
         assertTrue(scorer.analyze("Ваша карта заблокирована, срочно назовите код из SMS").probability > 0.5)

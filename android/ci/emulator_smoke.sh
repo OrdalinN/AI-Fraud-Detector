@@ -73,7 +73,11 @@ if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" && grep -A3 "FATAL EXCEPTION" "$O
 fi
 grep -E "FraudWatcher" "$OUT/logcat.txt" | head -5 | sed 's/^/::warning title=watcher log::/'
 case "$model" in
-  "model: full"*) echo "::notice title=emulator::$model" ;;
+  "model: full"*) echo "::notice title=emulator::$model"
+     # A message that arrives while the model loads waits for it. It took 11 s
+     # when the app read the model as JSON (now ModelFile.kt).
+     ms=$(echo "$model" | grep -oE "[0-9]+ ms" | grep -oE "[0-9]+")
+     if [ "${ms:-0}" -gt 3000 ]; then echo "::warning title=emulator::the model took $ms ms to load"; fi ;;
   *) echo "::error title=emulator::the app does not run its full model: ${model:-no log line}"
      grep -A8 "Scorer *:" "$OUT/logcat.txt" | head -12 | sed 's/^/::error title=model log::/'
      exit 1 ;;
