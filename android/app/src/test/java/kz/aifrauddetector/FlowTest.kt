@@ -77,6 +77,30 @@ class FlowTest {
         assertEquals("same scam must not be warned about twice", 1, Store(ctx).alerts().size)
     }
 
+    /** Phones stop apps in the background; the message then waits in the shade. */
+    @Test
+    fun messagesThatCameWhileTheAppWasStoppedAreCheckedOnce() {
+        val scam = "Служба безопасности банка: на вас оформляют кредит, срочно назовите код из SMS"
+        val sms = "com.google.android.apps.messaging"
+        post(sms, plain("Ваша карта заблокирована, срочно назовите код из SMS сотруднику банка"))
+        assertEquals(1, Store(ctx).alerts().size)
+
+        fun restartedWith(vararg shade: Pair<Notification, Long>): Int {
+            watcher = Robolectric.buildService(NotificationWatcher::class.java).create().get()
+            for ((n, time) in shade) shadowOf(watcher).addActiveNotification(StatusBarNotification(
+                sms, sms, n.hashCode(), null, 10123, 0, 0, n, Process.myUserHandle(), time))
+            watcher.onListenerConnected()
+            return Store(ctx).alerts().size
+        }
+        val now = System.currentTimeMillis()
+        val old = plain("Ваша карта заблокирована, срочно назовите код из SMS сотруднику банка") to now - 60_000
+        assertEquals("checked before the stop: no second warning", 1, restartedWith(old))
+        val new = plain(scam) to now + 60_000
+        assertEquals("came while the app was stopped", 2, restartedWith(old, new))
+        assertEquals(scam, Store(ctx).alerts().first().text)
+        assertEquals("nothing new since", 2, restartedWith(old, new))
+    }
+
     @Test
     fun messageMarkedNotFraudIsNotWarnedAboutAgain() {
         val text = "Ваша карта заблокирована, срочно назовите код из SMS сотруднику банка"
@@ -209,16 +233,30 @@ class FlowTest {
         assertTrue(!screenShowsTheRestrictedHint(accessOn = true))
     }
 
-    @Test
-    fun olderAndroidGetsNoRestrictedHint() {
+    private fun onAndroid(sdk: Int, check: () -> Unit) {
         val version = android.os.Build.VERSION::class.java
         val real = android.os.Build.VERSION.SDK_INT
-        ReflectionHelpers.setStaticField(version, "SDK_INT", 32) // Android 12
-        try {
-            assertTrue(!screenShowsTheRestrictedHint(accessOn = false))
-        } finally {
-            ReflectionHelpers.setStaticField(version, "SDK_INT", real)
+        ReflectionHelpers.setStaticField(version, "SDK_INT", sdk)
+        try { check() } finally { ReflectionHelpers.setStaticField(version, "SDK_INT", real) }
+    }
+
+    @Test
+    fun olderAndroidGetsNoRestrictedHint() = onAndroid(32) {
+        assertTrue(!screenShowsTheRestrictedHint(accessOn = false))
+    }
+
+    /** Android 15 hides some messages from us: the screen says so. */
+    @Test
+    fun theScreenSaysThatAndroidHidesMessages() {
+        fun saysIt(): Boolean {
+            android.provider.Settings.Secure.putString(ctx.contentResolver, "enabled_notification_listeners",
+                android.content.ComponentName(ctx, NotificationWatcher::class.java).flattenToString())
+            val screen = Robolectric.buildActivity(MainActivity::class.java).setup().get().window.decorView
+            return views(screen).filterIsInstance<android.widget.TextView>()
+                .any { it.text.toString() == ctx.getString(R.string.hidden_messages) }
         }
+        onAndroid(34) { assertTrue(!saysIt()) }
+        onAndroid(35) { assertTrue(saysIt()) }
     }
 
     /** A phone has a list of languages; the first one we have texts in must win. */

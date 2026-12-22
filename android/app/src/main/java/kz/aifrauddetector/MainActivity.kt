@@ -47,7 +47,9 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(px(20), px(24), px(20), px(32))
         }
-        setContentView(ScrollView(this).apply { addView(root) })
+        // Since Android 15 a screen also lies under the system bars and the
+        // title bar; this keeps our texts out from under them.
+        setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(root) })
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
@@ -75,6 +77,9 @@ class MainActivity : Activity() {
         val on = listenerEnabled()
         text(getString(if (on) R.string.status_on else R.string.status_off), size = 18f, bold = true,
             color = if (on) GREEN else RED)
+        // Android 15 hides messages with a one-time code from other apps, and
+        // takes a scammer's "tell us the code 4821" for one too.
+        if (on && Build.VERSION.SDK_INT >= 35) text(getString(R.string.hidden_messages), muted = true)
         if (!on) button(getString(R.string.btn_grant_access)) {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }

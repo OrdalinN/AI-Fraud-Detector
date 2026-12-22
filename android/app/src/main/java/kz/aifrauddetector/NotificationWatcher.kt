@@ -19,6 +19,16 @@ class NotificationWatcher : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         Scorer.warmUp(this)
+        // Phones stop apps in the background, and Android connects us again
+        // later. What came in between is still in the notification shade.
+        val checked = Store(this).checkedUntil
+        val missed = try {
+            activeNotifications?.filter { it.postTime > checked }?.sortedBy { it.postTime }
+        } catch (e: Exception) {
+            Log.w(TAG, "could not read the notification shade", e)
+            null
+        }
+        missed?.forEach { onNotificationPosted(it) }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
@@ -38,7 +48,13 @@ class NotificationWatcher : NotificationListenerService() {
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
 
         val texts = Messages.newTexts(sbn.packageName, candidateTexts(n.extras), cache)
-        if (texts.isEmpty()) return
+        if (texts.isNotEmpty()) check(texts, sbn.packageName, group, store)
+        // Only now: if the phone stops the app before this line, the message
+        // gets checked when Android connects us again.
+        store.checkedUntil = maxOf(store.checkedUntil, sbn.postTime)
+    }
+
+    private fun check(texts: List<String>, app: String, group: String, store: Store) {
         val scorer = Scorer.get(this)
         val sensitivity = store.sensitivity
         for (text in texts) {
@@ -47,7 +63,7 @@ class NotificationWatcher : NotificationListenerService() {
             val r = scorer.analyze(text)
             if (sensitivity.warns(r)) {
                 val alert = Store.Alert(
-                    id = (sbn.packageName + text).hashCode(),
+                    id = (app + text).hashCode(),
                     time = System.currentTimeMillis(),
                     app = Alerts.appLabel(this, group),
                     text = text,
